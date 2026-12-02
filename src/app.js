@@ -8,7 +8,7 @@ const expressLayouts = require('express-ejs-layouts');
 
 const { getSetting } = require('./db');
 const { SqliteSessionStore } = require('./session-store');
-const { loadUser, requireAuth } = require('./middleware/auth');
+const { loadUser, requireAuth, requirePasswordChanged } = require('./middleware/auth');
 const { csrfProtection } = require('./middleware/csrf');
 const { exposeFlash } = require('./middleware/flash');
 const { LoginRateLimiter } = require('./middleware/login-rate-limit');
@@ -106,6 +106,7 @@ function createApp({ db, config }) {
   });
 
   app.use(csrfProtection);
+  app.use(requirePasswordChanged);
 
   const loginLimiter = new LoginRateLimiter();
 

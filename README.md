@@ -26,6 +26,9 @@ rekening BSI, penerimaan QRIS BRImo, dan kas tunai dalam satu pembukuan.
   yang otomatis ditampilkan sebagai pohon.
 - **Pengguna & peran**: admin (semua), editor (upload, kategori, penandaan),
   user (hanya melihat). Ganti password sendiri di halaman **Akun Saya**.
+- **Password awal wajib diganti**: akun yang dibuat admin (termasuk admin
+  pertama) dan akun yang passwordnya direset harus mengganti password setelah
+  masuk; seluruh halaman lain terkunci sampai password baru disimpan.
 - **Pengaturan**: nama masjid, statistik data, dan pemantauan keamanan dasar
   (helmet CSP, CSRF token, rate limit login, hash bcrypt).
 

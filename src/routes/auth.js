@@ -8,7 +8,7 @@ const { safeRedirect } = require('../utils/http');
 
 function authRoutes({ db, loginLimiter }) {
   const router = Router();
-  const findUser = db.prepare('SELECT id, username, name, role, password_hash FROM users WHERE username = ?');
+  const findUser = db.prepare('SELECT id, username, name, role, password_hash, must_change_password FROM users WHERE username = ?');
 
   router.get('/login', (req, res) => {
     if (req.user) return res.redirect('/laporan');
@@ -64,7 +64,7 @@ function authRoutes({ db, loginLimiter }) {
       rotateCsrfToken(req);
       return req.session.save((saveError) => {
         if (saveError) throw saveError;
-        return res.redirect(returnTo);
+        return res.redirect(user.must_change_password ? '/akun/password' : returnTo);
       });
     });
   });

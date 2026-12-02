@@ -10,7 +10,7 @@ function userRoutes({ db }) {
   const router = Router();
 
   const list = db.prepare(`
-    SELECT u.id, u.username, u.name, u.role, u.created_at,
+    SELECT u.id, u.username, u.name, u.role, u.must_change_password, u.created_at,
            (SELECT COUNT(*) FROM uploads up WHERE up.uploaded_by = u.id) AS upload_count
     FROM users u ORDER BY CASE u.role WHEN 'admin' THEN 0 WHEN 'editor' THEN 1 ELSE 2 END, u.name COLLATE NOCASE
   `);
@@ -42,7 +42,7 @@ function userRoutes({ db }) {
       return res.redirect('/pengguna');
     }
 
-    db.prepare('INSERT INTO users (username, name, password_hash, role) VALUES (?, ?, ?, ?)')
+    db.prepare('INSERT INTO users (username, name, password_hash, role, must_change_password) VALUES (?, ?, ?, ?, 1)')
       .run(username, name, bcrypt.hashSync(password, 12), role);
     setFlash(req, 'success', `Pengguna "${name}" berhasil ditambahkan.`);
     return res.redirect('/pengguna');
@@ -86,9 +86,9 @@ function userRoutes({ db }) {
       setFlash(req, 'danger', error);
       return res.redirect('/pengguna');
     }
-    db.prepare("UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?")
-      .run(bcrypt.hashSync(password, 12), id);
-    setFlash(req, 'success', `Password "${user.name}" berhasil direset.`);
+    db.prepare("UPDATE users SET password_hash = ?, must_change_password = 1, updated_at = datetime('now') WHERE id = ?")
+    .run(bcrypt.hashSync(password, 12), id);
+    setFlash(req, 'success', `Password "${user.name}" berhasil direset. Pengguna wajib mengganti password saat masuk.`);
     return res.redirect('/pengguna');
   });
 

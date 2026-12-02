@@ -4,7 +4,7 @@ const ROLE_LABELS = { admin: 'Administrator', editor: 'Editor', user: 'Pengguna'
 const EDIT_ROLES = ['admin', 'editor'];
 
 function loadUser(db) {
-  const findUser = db.prepare('SELECT id, username, name, role, created_at FROM users WHERE id = ?');
+  const findUser = db.prepare('SELECT id, username, name, role, must_change_password, created_at FROM users WHERE id = ?');
 
   return function attachUser(req, res, next) {
     req.user = null;
@@ -20,6 +20,7 @@ function loadUser(db) {
     res.locals.roleLabel = req.user ? ROLE_LABELS[req.user.role] || req.user.role : '';
     res.locals.canEdit = Boolean(req.user && EDIT_ROLES.includes(req.user.role));
     res.locals.isAdmin = Boolean(req.user && req.user.role === 'admin');
+    res.locals.mustChangePassword = Boolean(req.user && req.user.must_change_password);
     next();
   };
 }
@@ -30,6 +31,12 @@ function requireAuth(req, res, next) {
     req.session.returnTo = req.originalUrl;
   }
   return res.redirect('/login');
+}
+
+function requirePasswordChanged(req, res, next) {
+  if (!req.user || !req.user.must_change_password) return next();
+  if (req.path === '/akun/password' || req.path === '/logout') return next();
+  return res.redirect('/akun/password');
 }
 
 function requireRole(...roles) {
@@ -56,4 +63,4 @@ function requireAdmin(req, res, next) {
   return requireRole('admin')(req, res, next);
 }
 
-module.exports = { loadUser, requireAuth, requireRole, requireEditor, requireAdmin, ROLE_LABELS, EDIT_ROLES };
+module.exports = { loadUser, requireAuth, requirePasswordChanged, requireRole, requireEditor, requireAdmin, ROLE_LABELS, EDIT_ROLES };

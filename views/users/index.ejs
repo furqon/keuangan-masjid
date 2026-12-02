@@ -59,8 +59,8 @@
                   <summary class="user-summary">
                     <span class="avatar"><%= initials(item.name) %></span>
                     <span class="user-meta">
-                      <strong><%= item.name %> <%= item.id === user.id ? '(Anda)' : '' %></strong>
-                      <small>@<%= item.username %> · <%= item.upload_count %> upload</small>
+                    <strong><%= item.name %> <%= item.id === user.id ? '(Anda)' : '' %></strong>
+                    <small>@<%= item.username %> · <%= item.upload_count %> upload<% if (item.must_change_password) { %> · <strong class="meta-warning">password awal</strong><% } %></small>
                     </span>
                     <span class="badge role-<%= item.role %>"><%= roleLabels[item.role] %></span>
                     <span class="icon-button" aria-hidden="true"><%- include('../partials/icons', { name: 'chevron' }) %></span>

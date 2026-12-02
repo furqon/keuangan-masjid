@@ -795,6 +795,37 @@ code {
   padding: 0;
 }
 
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.checklist li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.checklist .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--success);
+}
+
+.form-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 24px 18px;
+}
+
 .filter-card {
   display: flex;
   flex-direction: column;
@@ -2747,6 +2778,11 @@ details[open] > .user-summary {
 .user-summary .user-meta small {
   color: var(--muted);
   font-size: 11px;
+}
+
+.user-summary .user-meta .meta-warning {
+  color: #8a6520;
+  font-weight: 650;
 }
 
 .user-summary > .icon-button {

@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const Database = require('better-sqlite3');
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
   name          TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   role          TEXT NOT NULL CHECK (role IN ('admin', 'editor', 'user')),
+  must_change_password INTEGER NOT NULL DEFAULT 0,
   created_at    TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -91,7 +92,7 @@ function seedAdmin(db, config) {
 
   const hash = bcrypt.hashSync(password, 12);
   db.prepare(
-    'INSERT INTO users (username, name, password_hash, role) VALUES (?, ?, ?, ?)'
+    'INSERT INTO users (username, name, password_hash, role, must_change_password) VALUES (?, ?, ?, ?, 1)'
   ).run(config.adminUsername.trim().toLowerCase(), config.adminName, hash, 'admin');
 
   return { username: config.adminUsername.trim().toLowerCase(), password, generated };
@@ -106,6 +107,11 @@ function migrate(db) {
   const columns = db.prepare('PRAGMA table_info(transactions)').all();
   if (!columns.some((column) => column.name === 'notes')) {
     db.exec("ALTER TABLE transactions ADD COLUMN notes TEXT NOT NULL DEFAULT ''");
+  }
+
+  const userColumns = db.prepare('PRAGMA table_info(users)').all();
+  if (!userColumns.some((column) => column.name === 'must_change_password')) {
+    db.exec('ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0');
   }
   db.pragma(`user_version = ${SCHEMA_VERSION}`);
 }
