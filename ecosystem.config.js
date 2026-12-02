@@ -1,6 +1,7 @@
 'use strict';
 
-// PM2 process definition. Start with: npx pm2 start ecosystem.config.js --env production
+// Start with: npx pm2 start ecosystem.config.js
+// Production (HTTPS only): npx pm2 start ecosystem.config.js --env production
 // Logs: npx pm2 logs keuangan-masjid. Reload after a deploy: npx pm2 reload keuangan-masjid
 module.exports = {
   apps: [
