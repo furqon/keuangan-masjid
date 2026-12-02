@@ -7,6 +7,7 @@ const {
   normalizeFilters,
   listTransactions,
   allFilteredTransactions,
+  updateFilteredCategory,
 } = require('../src/services/transactions');
 const { exportTransactions } = require('../src/services/files');
 
@@ -70,6 +71,27 @@ test('summary reports a running balance for each source', () => {
     db.close();
   }
 });
+
+test('bulk category update only changes transactions matching the filter', () => {
+  const { db } = openDatabase(config);
+  try {
+    seedTransaction(db, { source: 'bsi', tx_date: '2026-11-01', description: 'Infaq Jumat', amount: 500000, dedupe_key: 'bsi-1' });
+    seedTransaction(db, { source: 'qris', tx_date: '2026-11-02', description: 'Infaq QRIS', amount: 120000, dedupe_key: 'qris-1' });
+    seedTransaction(db, { source: 'cash', tx_date: '2026-11-03', description: 'Beli lampu', amount: -90000, dedupe_key: 'cash-1' });
+    db.prepare("INSERT INTO categories (name) VALUES ('Pemasukan-Infaq')").run();
+    const categoryId = db.prepare("SELECT id FROM categories WHERE name = 'Pemasukan-Infaq'").get().id;
+
+    const count = updateFilteredCategory(db, normalizeFilters({ q: 'Infaq' }), categoryId);
+    assert.equal(count, 2);
+    const rows = db.prepare('SELECT description, category_id FROM transactions ORDER BY id').all();
+    assert.equal(rows[0].category_id, categoryId);
+    assert.equal(rows[1].category_id, categoryId);
+    assert.equal(rows[2].category_id, null);
+  } finally {
+    db.close();
+  }
+});
+
 test('note and category filters narrow the transaction list', () => {
   const { db } = openDatabase(config);
   try {

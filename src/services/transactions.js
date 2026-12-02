@@ -134,6 +134,20 @@ function categoryById(db, id) {
   return db.prepare('SELECT id, name FROM categories WHERE id = ?').get(id) || null;
 }
 
+function updateFilteredCategory(db, filters, categoryId) {
+  const where = buildWhere(filters);
+  const result = db.prepare(`
+    UPDATE transactions
+    SET category_id = ?
+    WHERE id IN (
+      SELECT t.id FROM transactions t
+      LEFT JOIN categories c ON c.id = t.category_id
+      ${where.sql}
+    )
+  `).run(categoryId, ...where.params);
+  return result.changes;
+}
+
 function sourceCounts(db) {
   const rows = db.prepare('SELECT source, COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total FROM transactions GROUP BY source').all();
   const result = { bsi: { count: 0, total: 0 }, qris: { count: 0, total: 0 }, cash: { count: 0, total: 0 } };
@@ -150,4 +164,5 @@ module.exports = {
   categoryById,
   sourceCounts,
   buildWhere,
+  updateFilteredCategory,
 };

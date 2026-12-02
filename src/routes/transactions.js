@@ -3,12 +3,12 @@
 const { Router } = require('express');
 const { requireAuth, requireEditor } = require('../middleware/auth');
 const { setFlash } = require('../middleware/flash');
-const { normalizeFilters, listTransactions, allFilteredTransactions, categoryOptions, categoryById, PAGE_SIZE } = require('../services/transactions');
+const { normalizeFilters, listTransactions, updateFilteredCategory, allFilteredTransactions, categoryOptions, categoryById, PAGE_SIZE } = require('../services/transactions');
 const { exportTransactionsWorkbook, exportTransactionsCsv } = require('../services/files');
 const { contentDisposition, backTo } = require('../utils/http');
 const { intOrNull } = require('../utils/validation');
 const { formatDate } = require('../utils/dates');
-const { formatRupiah } = require('../utils/money');
+const { formatRupiah, formatPlainNumber } = require('../utils/money');
 const { SOURCES } = require('../services/importers');
 
 function isInlineRequest(req) {
@@ -135,6 +135,28 @@ function transactionRoutes({ db }) {
       activeFilterCount: filterChips.length,
       searchQuery: (extra) => searchQuery(filters, extra),
     });
+  });
+
+  router.post('/transaksi/kategori-massal', requireEditor, (req, res) => {
+    const input = req.body || {};
+    const filters = normalizeFilters(input);
+    const categoryId = input.category_id ? intOrNull(input.category_id) : null;
+    const category = categoryId !== null ? categoryById(db, categoryId) : null;
+
+    if (!category) {
+      setFlash(req, 'danger', 'Pilih kategori terlebih dahulu.');
+      return res.redirect(backTo(req, '/transaksi'));
+    }
+
+    const count = updateFilteredCategory(db, filters, categoryId);
+    if (count === 0) {
+      setFlash(req, 'info', 'Tidak ada transaksi yang cocok dengan filter.');
+      return res.redirect(backTo(req, '/transaksi'));
+    }
+
+    const message = `Kategori "${category.name}" diterapkan ke ${formatPlainNumber(count)} transaksi.`;
+    setFlash(req, 'success', message);
+    return res.redirect(backTo(req, '/transaksi'));
   });
 
   router.post('/transaksi/:id/catatan', requireEditor, (req, res) => {

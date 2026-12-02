@@ -94,6 +94,37 @@
       </div>
 
       <section class="card">
+        <% if (canEdit && summary.count > 0) { %>
+        <div class="bulk-bar">
+          <form method="post" action="/transaksi/kategori-massal" class="bulk-form" data-bulk-category data-count="<%= summary.count %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="_back" value="<%= currentUrl %>">
+            <input type="hidden" name="q" value="<%= filters.q %>">
+            <input type="hidden" name="catatan" value="<%= filters.notes %>">
+            <input type="hidden" name="source" value="<%= filters.source %>">
+            <input type="hidden" name="kategori" value="<%= filters.untagged ? '__untagged__' : (filters.categoryId || '') %>">
+            <input type="hidden" name="dari" value="<%= filters.dateFrom %>">
+            <input type="hidden" name="sampai" value="<%= filters.dateTo %>">
+            <input type="hidden" name="nominal_min" value="<%= filters.amountMin === null ? '' : filters.amountMin %>">
+            <input type="hidden" name="nominal_max" value="<%= filters.amountMax === null ? '' : filters.amountMax %>">
+            <div class="bulk-copy">
+              <strong>Atur kategori massal</strong>
+              <span>Berlaku untuk <strong><%= num(summary.count) %></strong> transaksi pada filter ini, termasuk halaman lain.</span>
+            </div>
+            <div class="bulk-controls">
+              <label class="sr-only" for="bulk-category">Kategori massal</label>
+              <select id="bulk-category" name="category_id" class="select select-sm" required>
+                <option value="" selected disabled>Pilih kategori…</option>
+                <% categories.forEach(function (category) { %>
+                <option value="<%= category.id %>"><%= category.name %></option>
+                <% }); %>
+              </select>
+              <button type="submit" class="btn btn-primary btn-sm">Terapkan</button>
+            </div>
+          </form>
+        </div>
+        <% } %>
+
         <% if (rows.length === 0) { %>
           <div class="empty-state">
             <span class="empty-icon"><%- include('../partials/icons', { name: 'search' }) %></span>

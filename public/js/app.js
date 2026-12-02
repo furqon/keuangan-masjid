@@ -398,6 +398,27 @@
     });
   });
 
+  /* -------------------------------------------- confirm bulk category -- */
+  const bulkForm = document.querySelector('form[data-bulk-category]');
+  if (bulkForm) {
+    const select = bulkForm.querySelector('select[name="category_id"]');
+    bulkForm.addEventListener('submit', (event) => {
+      const label = select && select.selectedIndex >= 0
+        ? select.options[select.selectedIndex].textContent.trim()
+        : '';
+      if (!label) {
+        event.preventDefault();
+        showToast('Pilih kategori terlebih dahulu.', 'danger');
+        if (select) select.focus();
+        return;
+      }
+      const rawCount = Number(bulkForm.getAttribute('data-count'));
+      const count = Number.isFinite(rawCount) ? rawCount.toLocaleString('id-ID') : '';
+      const message = `Terapkan kategori "${label}" ke ${count} transaksi pada filter ini? Kategori sebelumnya akan tertimpa.`;
+      if (!window.confirm(message)) event.preventDefault();
+    });
+  }
+
   /* ------------------------------------------------- confirm before delete */
   document.querySelectorAll('form[data-confirm]').forEach((form) => {
     form.addEventListener('submit', (event) => {
