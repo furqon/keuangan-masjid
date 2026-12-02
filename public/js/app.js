@@ -66,26 +66,209 @@
     });
   });
 
-  /* ---------------------------------------------- transaction table filters */
-  const txFilterForm = document.getElementById('tx-filter-form');
-  if (txFilterForm) {
-    const applyFilters = () => {
-      if (typeof txFilterForm.requestSubmit === 'function') txFilterForm.requestSubmit();
-      else txFilterForm.submit();
+  /* ------------------------------------------------ transaction toolbar */
+  const searchForm = document.getElementById('tx-search-form');
+  if (searchForm) {
+    const searchInput = searchForm.querySelector('.tx-search-input');
+    if (searchInput) {
+      searchForm.addEventListener('submit', () => {
+        searchInput.value = searchInput.value.trim();
+      });
+    }
+  }
+
+  /* ------------------------------------------------- transaction filters */
+  const filterPanel = document.querySelector('[data-filter-panel]');
+  const filterOverlay = document.querySelector('[data-filter-overlay]');
+  const filterOpeners = document.querySelectorAll('[data-filter-open]');
+  const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
+
+  if (filterPanel && filterOverlay) {
+    const filterForm = filterPanel.querySelector('form');
+    const dateFrom = filterPanel.querySelector('#filter-dari');
+    const dateSampai = filterPanel.querySelector('#filter-sampai');
+    const presets = filterPanel.querySelectorAll('[data-preset]');
+    let lastFocused = null;
+
+    const pad = (value) => String(value).padStart(2, '0');
+    const toYmd = (date) => date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+    const today = new Date();
+
+    const computeRange = (preset) => {
+      const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      if (preset === 'all') return ['', ''];
+      if (preset === 'month') {
+        return [toYmd(new Date(start.getFullYear(), start.getMonth(), 1)), toYmd(new Date(start.getFullYear(), start.getMonth() + 1, 0))];
+      }
+      if (preset === 'year') {
+        return [toYmd(new Date(start.getFullYear(), 0, 1)), toYmd(new Date(start.getFullYear(), 11, 31))];
+      }
+      const from = new Date(start);
+      from.setDate(start.getDate() - 29);
+      return [toYmd(from), toYmd(start)];
     };
 
-    [document.getElementById('filter-q'), document.getElementById('filter-catatan')].forEach((input) => {
-      if (!input) return;
-      input.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter') return;
-        event.preventDefault();
-        applyFilters();
+    const detectPreset = () => {
+      if (!dateFrom.value && !dateSampai.value) return 'all';
+      return ['month', '30d', 'year'].find((preset) => {
+        const [from, to] = computeRange(preset);
+        return from === dateFrom.value && to === dateSampai.value;
+      }) || 'custom';
+    };
+
+    const syncPresets = () => {
+      const active = detectPreset();
+      presets.forEach((button) => {
+        const isActive = button.getAttribute('data-preset') === active;
+        button.classList.toggle('is-active', isActive);
+        button.setAttribute('aria-pressed', String(isActive));
+      });
+      dateSampai.min = dateFrom.value || '';
+      dateFrom.max = dateSampai.value || '';
+    };
+
+    const categorySelect = filterPanel.querySelector('#filter-kategori');
+    if (categorySelect) {
+      const syncCategoryTone = () => categorySelect.classList.toggle('is-untagged', categorySelect.value === '__untagged__');
+      categorySelect.addEventListener('change', syncCategoryTone);
+      syncCategoryTone();
+    }
+
+    const resetButton = filterPanel.querySelector('[data-filter-reset]');
+    if (resetButton) {
+      resetButton.addEventListener('click', () => {
+        dateFrom.value = '';
+        dateSampai.value = '';
+        filterPanel.querySelectorAll('input[name="source"]').forEach((radio) => {
+          radio.checked = radio.value === '';
+        });
+        if (categorySelect) categorySelect.value = '';
+        filterPanel.querySelectorAll('input[name="nominal_min"], input[name="nominal_max"], input[name="catatan"]').forEach((input) => {
+          input.value = '';
+        });
+        if (categorySelect) categorySelect.classList.remove('is-untagged');
+        syncPresets();
+        const firstField = filterPanel.querySelector('#filter-dari');
+        if (firstField) firstField.focus();
+      });
+    }
+
+    presets.forEach((button) => {
+      button.addEventListener('click', () => {
+        const preset = button.getAttribute('data-preset');
+        if (preset === 'custom') {
+          syncPresets();
+          if (dateFrom) dateFrom.focus();
+          return;
+        }
+        const [from, to] = computeRange(preset);
+        dateFrom.value = from;
+        dateSampai.value = to;
+        syncPresets();
       });
     });
 
-    document.querySelectorAll('[data-filter-auto]').forEach((input) => {
-      input.addEventListener('change', applyFilters);
+    [dateFrom, dateSampai].forEach((input) => input.addEventListener('change', syncPresets));
+    syncPresets();
+
+    let appliedState = null;
+    let closingTimer = null;
+
+    const readState = () => ({
+      dateFrom: dateFrom.value,
+      dateSampai: dateSampai.value,
+      source: (filterPanel.querySelector('input[name="source"]:checked') || {}).value || '',
+      category: categorySelect ? categorySelect.value : '',
+      amountMin: (filterPanel.querySelector('#filter-nominal-min') || {}).value || '',
+      amountMax: (filterPanel.querySelector('#filter-nominal-max') || {}).value || '',
+      notes: (filterPanel.querySelector('#filter-catatan') || {}).value || '',
     });
+
+    const restoreState = (state) => {
+      if (!state) return;
+      dateFrom.value = state.dateFrom;
+      dateSampai.value = state.dateSampai;
+      filterPanel.querySelectorAll('input[name="source"]').forEach((radio) => {
+        radio.checked = radio.value === state.source;
+      });
+      if (categorySelect) {
+        categorySelect.value = state.category;
+        categorySelect.classList.toggle('is-untagged', categorySelect.value === '__untagged__');
+      }
+      const amountMin = filterPanel.querySelector('#filter-nominal-min');
+      const amountMax = filterPanel.querySelector('#filter-nominal-max');
+      const notes = filterPanel.querySelector('#filter-catatan');
+      if (amountMin) amountMin.value = state.amountMin;
+      if (amountMax) amountMax.value = state.amountMax;
+      if (notes) notes.value = state.notes;
+      syncPresets();
+    };
+
+    const openFilters = () => {
+      if (!filterPanel.hidden) return;
+      window.clearTimeout(closingTimer);
+      lastFocused = document.activeElement;
+      if (!lastFocused || filterPanel.contains(lastFocused)) lastFocused = filterOpeners[0] || null;
+      appliedState = readState();
+      filterPanel.hidden = false;
+      filterOverlay.hidden = false;
+      document.body.classList.add('filter-open');
+      filterOpeners.forEach((button) => button.setAttribute('aria-expanded', 'true'));
+      void filterPanel.offsetWidth;
+      filterPanel.classList.add('is-visible');
+      const first = filterPanel.querySelector('[data-filter-close]') || filterPanel.querySelector(focusableSelector);
+      if (first) first.focus();
+    };
+
+    const closeFilters = (restoreFocus) => {
+      if (filterPanel.hidden) return;
+      restoreState(appliedState);
+      filterPanel.classList.remove('is-visible');
+      document.body.classList.remove('filter-open');
+      filterOpeners.forEach((button) => button.setAttribute('aria-expanded', 'false'));
+      window.clearTimeout(closingTimer);
+      closingTimer = window.setTimeout(() => {
+        filterPanel.hidden = true;
+        filterOverlay.hidden = true;
+      }, 180);
+      if (restoreFocus) {
+        const target = lastFocused && !filterPanel.contains(lastFocused) ? lastFocused : filterOpeners[0];
+        if (target && typeof target.focus === 'function') target.focus();
+      }
+    };
+
+    filterOpeners.forEach((button) => button.addEventListener('click', openFilters));
+    filterOverlay.addEventListener('click', () => closeFilters(true));
+    document.querySelectorAll('[data-filter-close]').forEach((button) => {
+      button.addEventListener('click', () => closeFilters(true));
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (filterPanel.hidden) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeFilters(true);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = Array.from(filterPanel.querySelectorAll(focusableSelector)).filter((el) => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    if (filterForm) {
+      filterForm.addEventListener('submit', () => {
+        filterForm.querySelectorAll('input[type="radio"]:not(:checked)').forEach((radio) => radio.setAttribute('disabled', 'disabled'));
+      });
+    }
   }
 
   /* ----------------------------------------------------- inline notes save */

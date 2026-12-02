@@ -7,7 +7,56 @@
     }) %>
 
     <main class="page" id="main">
-      <form id="tx-filter-form" method="get" action="/transaksi" class="tx-filter-form" role="search"></form>
+      <div class="tx-toolbar">
+        <form class="tx-search" id="tx-search-form" method="get" action="/transaksi" role="search">
+          <input type="hidden" name="source" value="<%= filters.source %>">
+          <input type="hidden" name="kategori" value="<%= filters.untagged ? '__untagged__' : (filters.categoryId || '') %>">
+          <input type="hidden" name="dari" value="<%= filters.dateFrom %>">
+          <input type="hidden" name="sampai" value="<%= filters.dateTo %>">
+          <input type="hidden" name="nominal_min" value="<%= filters.amountMin === null ? '' : filters.amountMin %>">
+          <input type="hidden" name="nominal_max" value="<%= filters.amountMax === null ? '' : filters.amountMax %>">
+          <input type="hidden" name="catatan" value="<%= filters.notes %>">
+          <label class="sr-only" for="tx-q">Cari transaksi</label>
+          <span class="tx-search-icon" aria-hidden="true"><%- include('../partials/icons', { name: 'search' }) %></span>
+          <input class="tx-search-input" type="search" id="tx-q" name="q" value="<%= filters.q %>"
+            placeholder="Cari deskripsi, referensi, atau catatan…" maxlength="120" autocomplete="off" enterkeyhint="search">
+          <% if (filters.q) { %>
+            <a class="tx-search-clear" href="/transaksi<%= searchQuery({ q: '' }) %>" aria-label="Hapus kata kunci">
+              <%- include('../partials/icons', { name: 'close' }) %>
+            </a>
+          <% } %>
+          <button class="tx-search-submit" type="submit">Cari</button>
+        </form>
+
+        <div class="tx-toolbar-actions">
+          <button class="btn btn-secondary tx-filter-toggle" type="button" data-filter-open
+            aria-haspopup="dialog" aria-controls="tx-filter-panel" aria-expanded="false">
+            <%- include('../partials/icons', { name: 'filter' }) %>
+            <span>Filter</span>
+            <% if (activeFilterCount > 0) { %><span class="filter-count" aria-label="<%= activeFilterCount %> filter aktif"><%= activeFilterCount %></span><% } %>
+          </button>
+          <span class="tx-action-sep" aria-hidden="true"></span>
+          <a class="btn btn-ghost btn-sm" href="/transaksi<%= searchQuery({ unduh: 'xlsx' }) %>">
+            <%- include('../partials/icons', { name: 'download' }) %>
+            Excel
+          </a>
+          <a class="btn btn-ghost btn-sm" href="/transaksi<%= searchQuery({ unduh: 'csv' }) %>">CSV</a>
+        </div>
+      </div>
+
+      <% if (activeFilterCount > 0) { %>
+        <div class="filter-chips">
+          <span class="chips-label"><%= activeFilterCount %> filter aktif</span>
+          <% filterChips.forEach(function (chip) { %>
+            <a class="chip<%= chip.tone ? ' chip-' + chip.tone : '' %>" href="<%= chip.href %>">
+              <span><%= chip.label %></span>
+              <span class="chip-x" aria-hidden="true"><%- include('../partials/icons', { name: 'close' }) %></span>
+              <span class="sr-only">— hapus filter</span>
+            </a>
+          <% }); %>
+          <a class="chips-clear" href="/transaksi">Hapus semua</a>
+        </div>
+      <% } %>
 
       <div class="summary-bar">
         <div class="summary-cluster">
@@ -29,13 +78,6 @@
             <strong class="<%= summary.net < 0 ? 'out' : 'in' %>"><%= rp(summary.net) %></strong>
           </div>
         </div>
-        <div class="toolbar-actions">
-          <a class="btn btn-sm btn-secondary" href="/transaksi<%= searchQuery({ unduh: 'xlsx' }) %>">
-            <%- include('../partials/icons', { name: 'download' }) %>
-            Excel
-          </a>
-          <a class="btn btn-sm btn-ghost" href="/transaksi<%= searchQuery({ unduh: 'csv' }) %>">CSV</a>
-        </div>
       </div>
 
       <section class="card">
@@ -44,7 +86,12 @@
             <span class="empty-icon"><%- include('../partials/icons', { name: 'search' }) %></span>
             <h3>Tidak ada transaksi</h3>
             <p>Belum ada transaksi yang cocok dengan filter. Coba ubah kata kunci atau rentang tanggal.</p>
-            <% if (canEdit) { %><a class="btn btn-primary" href="/upload">Upload data</a><% } %>
+            <div class="empty-actions">
+              <% if (activeFilterCount > 0 || filters.q) { %>
+                <a class="btn btn-secondary" href="/transaksi">Hapus semua filter</a>
+              <% } %>
+              <% if (canEdit) { %><a class="btn btn-primary" href="/upload">Upload data</a><% } %>
+            </div>
           </div>
         <% } else { %>
           <div class="table-wrap">
@@ -65,57 +112,6 @@
                   <th scope="col">Kategori</th>
                   <th scope="col" class="num">Nominal</th>
                   <th scope="col">Catatan</th>
-                </tr>
-                <tr class="tx-filter-row">
-                  <th scope="col" data-label="Tanggal">
-                    <div class="filter-stack">
-                      <label class="filter-sub" for="filter-dari">Dari</label>
-                      <input class="filter-input" type="date" id="filter-dari" name="dari" form="tx-filter-form" value="<%= filters.dateFrom %>">
-                      <label class="filter-sub" for="filter-sampai">Sampai</label>
-                      <input class="filter-input" type="date" id="filter-sampai" name="sampai" form="tx-filter-form" value="<%= filters.dateTo %>">
-                    </div>
-                  </th>
-                  <th scope="col" data-label="Deskripsi">
-                    <div class="filter-note">
-                      <label class="sr-only" for="filter-q">Cari deskripsi</label>
-                      <input class="filter-input" type="search" id="filter-q" name="q" form="tx-filter-form" value="<%= filters.q %>" placeholder="Cari deskripsi…" maxlength="120">
-                      <button class="filter-apply" type="submit" form="tx-filter-form" title="Terapkan filter" aria-label="Terapkan filter">
-                        <%- include('../partials/icons', { name: 'search' }) %>
-                      </button>
-                    </div>
-                  </th>
-                  <th scope="col" data-label="Sumber">
-                    <label class="sr-only" for="filter-source">Sumber</label>
-                    <select class="select filter-input" id="filter-source" name="source" form="tx-filter-form" data-filter-auto>
-                      <option value="">Semua</option>
-                      <% Object.values(sources).forEach(function (source) { %>
-                        <option value="<%= source.key %>" <%= filters.source === source.key ? 'selected' : '' %>><%= source.short %></option>
-                      <% }); %>
-                    </select>
-                  </th>
-                  <th scope="col" data-label="Kategori">
-                    <label class="sr-only" for="filter-kategori">Kategori</label>
-                    <select class="select filter-input<%= filters.untagged ? ' is-untagged' : '' %>" id="filter-kategori" name="kategori" form="tx-filter-form" data-filter-auto>
-                      <option value="">Semua kategori</option>
-                      <option value="__untagged__" class="option-untagged" <%= filters.untagged ? 'selected' : '' %>>Tanpa kategori</option>
-                      <% categories.forEach(function (category) { %>
-                        <option value="<%= category.id %>" <%= filters.categoryId === category.id ? 'selected' : '' %>><%= category.name %></option>
-                      <% }); %>
-                    </select>
-                  </th>
-                  <th scope="col" data-label="Nominal" class="filter-amount-th">
-                    <div class="filter-stack">
-                      <label class="filter-sub" for="filter-nominal-min">Min (Rp)</label>
-                      <input class="filter-input" type="number" id="filter-nominal-min" name="nominal_min" form="tx-filter-form" min="0" step="1000" inputmode="numeric" value="<%= filters.amountMin === null ? '' : filters.amountMin %>" placeholder="0">
-                      <label class="filter-sub" for="filter-nominal-max">Maks (Rp)</label>
-                      <input class="filter-input" type="number" id="filter-nominal-max" name="nominal_max" form="tx-filter-form" min="0" step="1000" inputmode="numeric" value="<%= filters.amountMax === null ? '' : filters.amountMax %>" placeholder="Tanpa batas">
-                    </div>
-                  </th>
-                  <th scope="col" data-label="Catatan">
-                    <label class="sr-only" for="filter-catatan">Cari catatan</label>
-                    <input class="filter-input" type="search" id="filter-catatan" name="catatan" form="tx-filter-form" value="<%= filters.notes %>" placeholder="Cari catatan…" maxlength="120">
-                    <a class="filter-reset" href="/transaksi">Reset filter</a>
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -160,7 +156,7 @@
                           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                           <input type="hidden" name="_back" value="<%= currentUrl %>">
                           <label class="sr-only" for="note-<%= row.id %>">Catatan transaksi</label>
-                          <input class="note-input" type="text" id="note-<%= row.id %>" name="notes" value="<%= row.notes %>" maxlength="500" placeholder="Tulis catatan…">
+                          <input class="note-input" type="text" id="note-<%= row.id %>" name="notes" value="<%= row.notes %>" maxlength="500" placeholder="Catatan…">
                           <button class="note-save" type="submit" title="Simpan catatan" aria-label="Simpan catatan">
                             <%- include('../partials/icons', { name: 'check' }) %>
                           </button>
@@ -191,6 +187,108 @@
           <% } %>
         <% } %>
       </section>
+
+      <div class="filter-overlay" data-filter-overlay hidden></div>
+      <aside class="filter-drawer" id="tx-filter-panel" role="dialog" aria-modal="true" aria-labelledby="tx-filter-title" data-filter-panel hidden>
+        <form class="filter-form" id="tx-filter-form" method="get" action="/transaksi">
+          <input type="hidden" name="q" value="<%= filters.q %>">
+          <header class="filter-head">
+            <div>
+              <h2 id="tx-filter-title">Filter transaksi</h2>
+              <p>Pilih kriteria, lalu tekan Terapkan.</p>
+            </div>
+            <button class="drawer-close" type="button" data-filter-close aria-label="Tutup filter">
+              <%- include('../partials/icons', { name: 'close' }) %>
+            </button>
+          </header>
+
+          <div class="filter-body">
+            <fieldset class="filter-group">
+              <legend>Periode</legend>
+              <div class="preset-row" data-preset-row>
+                <button class="preset" type="button" data-preset="all">Semua</button>
+                <button class="preset" type="button" data-preset="month">Bulan ini</button>
+                <button class="preset" type="button" data-preset="30d">30 hari</button>
+                <button class="preset" type="button" data-preset="year">Tahun ini</button>
+                <button class="preset" type="button" data-preset="custom">Custom</button>
+              </div>
+              <div class="filter-range">
+                <label class="field">
+                  <span>Dari tanggal</span>
+                  <input class="filter-input" type="date" id="filter-dari" name="dari" value="<%= filters.dateFrom %>">
+                </label>
+                <label class="field">
+                  <span>Sampai tanggal</span>
+                  <input class="filter-input" type="date" id="filter-sampai" name="sampai" value="<%= filters.dateTo %>">
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="filter-group">
+              <legend>Sumber</legend>
+              <div class="segmented" role="radiogroup" aria-label="Sumber transaksi">
+                <label class="segment">
+                  <input type="radio" name="source" value="" <%= filters.source ? '' : 'checked' %>>
+                  <span>Semua</span>
+                </label>
+                <% Object.keys(sources).forEach(function (key) { %>
+                  <label class="segment">
+                    <input type="radio" name="source" value="<%= key %>" <%= filters.source === key ? 'checked' : '' %>>
+                    <span><%= sources[key].short %></span>
+                  </label>
+                <% }); %>
+              </div>
+            </fieldset>
+
+            <fieldset class="filter-group">
+              <legend>Kategori</legend>
+              <label class="field">
+                <span class="sr-only">Kategori</span>
+                <select class="filter-input<%= filters.untagged ? ' is-untagged' : '' %>" id="filter-kategori" name="kategori">
+                  <option value="">Semua kategori</option>
+                  <option value="__untagged__" class="option-untagged" <%= filters.untagged ? 'selected' : '' %>>Tanpa kategori</option>
+                  <% categories.forEach(function (category) { %>
+                    <option value="<%= category.id %>" <%= filters.categoryId === category.id ? 'selected' : '' %>><%= category.name %></option>
+                  <% }); %>
+                </select>
+              </label>
+            </fieldset>
+
+            <fieldset class="filter-group">
+              <legend>Nominal</legend>
+              <div class="filter-range">
+                <label class="field">
+                  <span>Minimal</span>
+                  <span class="money-input">
+                    <span class="money-prefix">Rp</span>
+                    <input class="filter-input" type="number" id="filter-nominal-min" name="nominal_min" min="0" step="1000" inputmode="numeric" value="<%= filters.amountMin === null ? '' : filters.amountMin %>" placeholder="0">
+                  </span>
+                </label>
+                <label class="field">
+                  <span>Maksimal</span>
+                  <span class="money-input">
+                    <span class="money-prefix">Rp</span>
+                    <input class="filter-input" type="number" id="filter-nominal-max" name="nominal_max" min="0" step="1000" inputmode="numeric" value="<%= filters.amountMax === null ? '' : filters.amountMax %>" placeholder="Tanpa batas">
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="filter-group">
+              <legend>Catatan</legend>
+              <label class="field">
+                <span class="sr-only">Cari catatan</span>
+                <input class="filter-input" type="search" id="filter-catatan" name="catatan" value="<%= filters.notes %>" placeholder="Cari teks catatan…" maxlength="120">
+              </label>
+            </fieldset>
+          </div>
+
+          <footer class="filter-foot">
+            <button class="btn btn-ghost" type="button" data-filter-reset>Bersihkan</button>
+            <button class="btn btn-primary" type="submit">Terapkan</button>
+          </footer>
+        </form>
+      </aside>
     </main>
   </div>
 </div>

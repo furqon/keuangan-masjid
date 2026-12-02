@@ -7,6 +7,9 @@ const { normalizeFilters, listTransactions, allFilteredTransactions, categoryOpt
 const { exportTransactionsWorkbook, exportTransactionsCsv } = require('../services/files');
 const { contentDisposition, backTo } = require('../utils/http');
 const { intOrNull } = require('../utils/validation');
+const { formatDate } = require('../utils/dates');
+const { formatRupiah } = require('../utils/money');
+const { SOURCES } = require('../services/importers');
 
 function searchQuery(filters, extra = {}) {
   const params = new URLSearchParams();
@@ -24,6 +27,62 @@ function searchQuery(filters, extra = {}) {
   }
   const text = params.toString();
   return text ? `?${text}` : '';
+}
+
+function buildFilterChips(filters, categories) {
+  const chips = [];
+  const href = (overrides) => '/transaksi' + searchQuery({ ...filters, ...overrides });
+
+  if (filters.dateFrom || filters.dateTo) {
+    const from = filters.dateFrom ? formatDate(filters.dateFrom, { short: true }) : null;
+    const to = filters.dateTo ? formatDate(filters.dateTo, { short: true }) : null;
+    let label;
+    if (from && to) label = `${from} – ${to}`;
+    else if (from) label = `Sejak ${from}`;
+    else label = `Sampai ${to}`;
+    chips.push({ key: 'tanggal', label, href: href({ dateFrom: '', dateTo: '' }) });
+  }
+
+  if (filters.source) {
+    chips.push({
+      key: 'sumber',
+      label: SOURCES[filters.source] ? SOURCES[filters.source].short : filters.source,
+      href: href({ source: '' }),
+    });
+  }
+
+  if (filters.untagged) {
+    chips.push({
+      key: 'kategori',
+      label: 'Tanpa kategori',
+      tone: 'danger',
+      href: href({ untagged: false, categoryId: null }),
+    });
+  } else if (filters.categoryId) {
+    const category = categories.find((item) => item.id === filters.categoryId);
+    if (category) {
+      chips.push({ key: 'kategori', label: category.name, href: href({ categoryId: null }) });
+    }
+  }
+
+  if (filters.amountMin !== null || filters.amountMax !== null) {
+    let label;
+    if (filters.amountMin !== null && filters.amountMax !== null) {
+      label = `${formatRupiah(filters.amountMin)} – ${formatRupiah(filters.amountMax)}`;
+    } else if (filters.amountMin !== null) {
+      label = `≥ ${formatRupiah(filters.amountMin)}`;
+    } else {
+      label = `≤ ${formatRupiah(filters.amountMax)}`;
+    }
+    chips.push({ key: 'nominal', label, href: href({ amountMin: null, amountMax: null }) });
+  }
+
+  if (filters.notes) {
+    const text = filters.notes.length > 28 ? filters.notes.slice(0, 28) + '…' : filters.notes;
+    chips.push({ key: 'catatan', label: `Catatan: ${text}`, href: href({ notes: '' }) });
+  }
+
+  return chips;
 }
 
 function transactionRoutes({ db }) {
@@ -54,6 +113,9 @@ function transactionRoutes({ db }) {
       return res.send(exportTransactionsWorkbook(all));
     }
 
+    const categories = categoryOptions(db);
+    const filterChips = buildFilterChips(filters, categories);
+
     return res.render('transactions/index', {
       title: 'Transaksi',
       bodyClass: 'app-page',
@@ -63,7 +125,9 @@ function transactionRoutes({ db }) {
       summary,
       page: currentPage,
       totalPages,
-      categories: categoryOptions(db),
+      categories,
+      filterChips,
+      activeFilterCount: filterChips.length,
       searchQuery: (extra) => searchQuery(filters, extra),
     });
   });
