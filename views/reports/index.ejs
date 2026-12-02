@@ -14,23 +14,6 @@
           <span class="dot"></span>
           Periode <strong><%= report.year %></strong>
         </div>
-        <div class="toolbar-actions">
-          <form method="get" action="/laporan" class="inline-form">
-            <label class="field-inline" for="tahun">
-              <span>Tahun</span>
-              <select id="tahun" name="tahun" class="select select-sm" data-autosubmit>
-                <% report.availableYears.forEach(function (year) { %>
-                  <option value="<%= year %>" <%= year === report.year ? 'selected' : '' %>><%= year %></option>
-                <% }); %>
-              </select>
-            </label>
-            <noscript><button type="submit" class="btn btn-sm btn-secondary">Terapkan</button></noscript>
-          </form>
-          <a class="btn btn-secondary" href="/laporan?tahun=<%= report.year %>&amp;unduh=xlsx">
-            <%- include('../partials/icons', { name: 'download' }) %>
-            Unduh Excel
-          </a>
-        </div>
       </div>
 
       <section class="stat-grid report-stats" aria-label="Ringkasan tahun <%= report.year %>">
@@ -69,28 +52,26 @@
             <h2 id="kategori-title">Rekap per Kategori</h2>
             <p>Data <%= categoryMonth ? categoryMonth.label + ' ' + report.year : 'tahun ' + report.year %>. Klik kategori untuk membuka subkategori.</p>
           </div>
-          <form class="inline-form report-filter" method="get" action="/laporan#kategori">
-            <label class="field-inline" for="kategori-tahun">
-              <span>Tahun</span>
-              <select id="kategori-tahun" name="tahun" class="select select-sm" data-autosubmit>
-                <% report.availableYears.forEach(function (year) { %>
-                  <option value="<%= year %>" <%= year === report.year ? 'selected' : '' %>><%= year %></option>
-                <% }); %>
-              </select>
-            </label>
-            <label class="field-inline" for="kategori-bulan">
-              <span>Bulan</span>
-              <select id="kategori-bulan" name="bulan" class="select select-sm" data-autosubmit>
-                <option value="">Semua bulan</option>
-                <% report.months.forEach(function (month) { %>
-                  <option value="<%= month.number %>" <%= categoryReport.month === month.number ? 'selected' : '' %>><%= month.label %></option>
-                <% }); %>
-              </select>
-            </label>
-            <noscript><button type="submit" class="btn btn-sm btn-secondary">Terapkan</button></noscript>
-          </form>
+            <div class="report-actions">
+            <form class="inline-form report-filter" method="get" action="/laporan#kategori">
+              <input type="hidden" name="tahun" value="<%= report.year %>">
+              <label class="field-inline" for="kategori-bulan">
+                <span>Bulan</span>
+                <select id="kategori-bulan" name="bulan" class="select select-sm" data-autosubmit>
+                  <option value="">Semua bulan</option>
+                  <% report.months.forEach(function (month) { %>
+                    <option value="<%= month.number %>" <%= categoryReport.month === month.number ? 'selected' : '' %>><%= month.label %></option>
+                  <% }); %>
+                </select>
+              </label>
+              <noscript><button type="submit" class="btn btn-sm btn-secondary">Terapkan</button></noscript>
+            </form>
+            <a class="btn btn-sm btn-secondary" href="/laporan?tahun=<%= report.year %><%= categoryReport.month ? '&amp;bulan=' + categoryReport.month : '' %>&amp;unduh=xlsx">
+              <%- include('../partials/icons', { name: 'download' }) %>
+              Unduh Excel
+            </a>
+          </div>
         </div>
-
         <% if (categoryReport.categoryTree.length === 0 && categoryReport.untagged.count === 0) { %>
           <div class="empty-state">
             <span class="empty-icon"><%- include('../partials/icons', { name: 'tag' }) %></span>
@@ -125,13 +106,23 @@
         <% } %>
       </section>
 
-      <section class="card">
+      <section class="card" id="bulanan" aria-labelledby="bulanan-title">
         <div class="card-head">
           <div>
-            <h2>Rekap Bulanan</h2>
-            <p>Total transaksi per bulan pada tahun <%= report.year %>.</p>
+            <h2 id="bulanan-title">Rekap Bulanan</h2>
+            <p>Total transaksi per bulan pada tahun <%= report.year %>. Unduh rincian satu bulan lewat tombol di setiap baris.</p>
           </div>
-          <span class="chip">Agregat <%= report.year %></span>
+          <form class="inline-form" method="get" action="/laporan#bulanan">
+            <label class="field-inline" for="tahun">
+              <span>Tahun</span>
+              <select id="tahun" name="tahun" class="select select-sm" data-autosubmit>
+                <% report.availableYears.forEach(function (year) { %>
+                  <option value="<%= year %>" <%= year === report.year ? 'selected' : '' %>><%= year %></option>
+                <% }); %>
+              </select>
+            </label>
+            <noscript><button type="submit" class="btn btn-sm btn-secondary">Terapkan</button></noscript>
+          </form>
         </div>
         <div class="table-wrap">
           <table class="data-table report-table">
@@ -149,8 +140,17 @@
               <% report.months.forEach(function (month) { const hasDetail = month.tree.length > 0 || (month.untagged && month.untagged.count > 0); %>
                 <tr class="<%= month.count ? '' : 'row-empty' %>">
                   <td>
-                    <span class="month-label"><%= month.label %></span>
-                    <small><%= month.count %> transaksi</small>
+                    <div class="month-cell">
+                      <div class="month-cell-text">
+                        <span class="month-label"><%= month.label %></span>
+                        <small><%= month.count %> transaksi</small>
+                      </div>
+                      <% if (month.count) { %>
+                        <a class="icon-button month-download" href="/laporan?tahun=<%= report.year %>&amp;bulan=<%= month.number %>&amp;unduh=xlsx" title="Unduh laporan <%= month.label %> <%= report.year %>" aria-label="Unduh laporan <%= month.label %> <%= report.year %>">
+                          <%- include('../partials/icons', { name: 'download' }) %>
+                        </a>
+                      <% } %>
+                    </div>
                   </td>
                   <td class="num in"><%= month.income ? rp(month.income) : '—' %></td>
                   <td class="num out"><%= month.expense ? rp(month.expense) : '—' %></td>
@@ -168,8 +168,12 @@
                   <tr class="month-detail" id="month-<%= month.number %>" hidden>
                     <td colspan="6">
                       <div class="month-detail-inner">
-                        <div class="mini-head">
+                        <div class="mini-head month-detail-head">
                           <h3>Rincian kategori · <%= month.label %> <%= report.year %></h3>
+                          <a class="btn btn-sm btn-secondary" href="/laporan?tahun=<%= report.year %>&amp;bulan=<%= month.number %>&amp;unduh=xlsx">
+                            <%- include('../partials/icons', { name: 'download' }) %>
+                            Unduh <%= month.label %>
+                          </a>
                         </div>
                         <div class="tree-head">
                           <span>Kategori</span><span>Pemasukan</span><span>Pengeluaran</span><span>Selisih</span>

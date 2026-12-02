@@ -85,23 +85,31 @@ function exportTransactionsCsv(rows) {
   return '\uFEFF' + [headers, ...body].map((row) => row.map(escape).join(',')).join('\r\n');
 }
 
-function exportReportWorkbook(report, transactions, flatTree) {
+function exportReportWorkbook(report, transactions, flatTree, options = {}) {
+  const monthly = options.monthly === true;
+  const periodLabel = options.periodLabel || '';
   const workbook = XLSX.utils.book_new();
 
   const summaryRows = [
     ['Laporan Keuangan Masjid', '', '', ''],
     ['Tahun', report.year, '', ''],
+    ...(monthly ? [['Periode', periodLabel, '', '']] : []),
     [],
-    ['Bulan', 'Pemasukan', 'Pengeluaran', 'Selisih', 'Saldo Kumulatif'],
-    ...report.months.map((month) => [month.label, month.income, month.expense, month.net, month.cumulative]),
+    monthly
+      ? ['Bulan', 'Pemasukan', 'Pengeluaran', 'Selisih']
+      : ['Bulan', 'Pemasukan', 'Pengeluaran', 'Selisih', 'Saldo Kumulatif'],
+    ...report.months.map((month) => (monthly
+      ? [month.label, month.income, month.expense, month.net]
+      : [month.label, month.income, month.expense, month.net, month.cumulative])),
     [],
-    ['Total', report.summary.income, report.summary.expense, report.summary.net, ''],
+    ['Total', report.summary.income, report.summary.expense, report.summary.net, ...(monthly ? [] : [''])],
   ];
-  XLSX.utils.book_append_sheet(workbook, worksheetFromRows(summaryRows, [18, 16, 16, 16, 18]), 'Ringkasan Bulanan');
+  XLSX.utils.book_append_sheet(workbook, worksheetFromRows(summaryRows, monthly ? [18, 16, 16, 16] : [18, 16, 16, 16, 18]), 'Ringkasan Bulanan');
 
   const categoryRows = [
+    ...(monthly ? [['Rekap Kategori', '', '', ''], ['Bulan', periodLabel, '', ''], []] : []),
     ['Kategori', 'Pemasukan', 'Pengeluaran', 'Selisih'],
-    ...flatTree.map((node) => [`${'    '.repeat(node.depth)}${node.label}`, node.income, node.expense, node.net]),
+    ...flatTree.map((node) => [`${' '.repeat(node.depth)}${node.label}`, node.income, node.expense, node.net]),
   ];
   if (report.untagged && report.untagged.count > 0) {
     categoryRows.push(['(Tanpa kategori)', report.untagged.income, report.untagged.expense, report.untagged.income - report.untagged.expense]);

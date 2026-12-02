@@ -1900,13 +1900,53 @@ body.filter-open {
   height: 15px;
 }
 
-.report-category {
+.report-category,
+#bulanan {
   scroll-margin-top: 88px;
+}
+
+.report-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .report-filter {
   flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.month-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.month-cell-text {
+  min-width: 0;
+}
+
+.month-download {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  color: var(--primary);
+}
+
+.month-download .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.month-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px 12px;
 }
 

@@ -3,12 +3,16 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { openDatabase } = require('../src/db');
+const XLSX = require('xlsx');
 const {
   buildTree,
   flattenTree,
   getCategoryReport,
+  getReport,
   normalizeMonth,
 } = require('../src/services/reports');
+const { allFilteredTransactions, normalizeFilters } = require('../src/services/transactions');
+const { exportReportWorkbook } = require('../src/services/files');
 
 const config = {
   databasePath: ':memory:',
@@ -90,6 +94,50 @@ test('category report can be narrowed to a single month', () => {
     assert.equal(january.categoryTree.find((node) => node.key === 'Pemasukan').income, 100000);
     assert.equal(january.categoryTree.some((node) => node.key === 'Pengeluaran'), false);
     assert.equal(january.untagged.count, 0);
+  } finally {
+    db.close();
+  }
+});
+
+function readSheet(buffer, name) {
+  const workbook = XLSX.read(buffer, { type: 'buffer' });
+  return XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, blankrows: false });
+}
+
+test('monthly workbook export only carries the selected month', () => {
+  const { db } = openDatabase(config);
+  try {
+    const incomeId = db.prepare("INSERT INTO categories (name) VALUES ('Pemasukan-Infaq')").run().lastInsertRowid;
+    seedTransaction(db, { tx_date: '2026-01-05', description: 'Infaq Januari', amount: 100000, dedupe_key: 'cash-jan', category_id: incomeId });
+    seedTransaction(db, { tx_date: '2026-02-05', description: 'Infaq Februari', amount: 250000, dedupe_key: 'cash-feb', category_id: incomeId });
+    seedTransaction(db, { tx_date: '2026-02-11', description: 'Biaya tanpa kategori', amount: -5000, dedupe_key: 'cash-untagged' });
+
+    const report = getReport(db, 2026);
+    const february = report.months[1];
+    const scoped = {
+      year: 2026,
+      summary: { income: february.income, expense: february.expense, net: february.net, count: february.count },
+      months: [february],
+      categoryTree: february.tree,
+      untagged: february.untagged,
+    };
+    const transactions = allFilteredTransactions(db, normalizeFilters({ dari: '2026-02-01', sampai: '2026-02-28' }));
+    const buffer = exportReportWorkbook(scoped, transactions, flattenTree(february.tree), {
+      monthly: true,
+      periodLabel: 'Februari 2026',
+    });
+
+    const summary = readSheet(buffer, 'Ringkasan Bulanan');
+    assert.deepEqual(summary[2], ['Periode', 'Februari 2026', '', '']);
+    assert.deepEqual(summary[4], ['Februari', 250000, 5000, 245000]);
+    assert.equal(summary.some((row) => row[0] === 'Januari'), false);
+
+    const category = readSheet(buffer, 'Rekap Kategori');
+    assert.deepEqual(category[1], ['Bulan', 'Februari 2026', '', '']);
+    assert.equal(category.some((row) => String(row[0]).trim() === '(Tanpa kategori)'), true);
+
+    const rows = readSheet(buffer, 'Transaksi');
+    assert.equal(rows.length, 3, 'header plus the two February transactions');
   } finally {
     db.close();
   }
