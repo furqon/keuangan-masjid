@@ -53,7 +53,7 @@ function buildTemplate(source) {
 }
 
 function exportTransactions(rows) {
-  const headers = ['Tanggal', 'Jam', 'Sumber', 'Deskripsi', 'Pihak / Keterangan', 'Referensi', 'Kategori', 'Pemasukan', 'Pengeluaran'];
+  const headers = ['Tanggal', 'Jam', 'Sumber', 'Deskripsi', 'Pihak / Keterangan', 'Referensi', 'Catatan', 'Kategori', 'Pemasukan', 'Pengeluaran'];
   const body = rows.map((row) => [
     formatDate(row.tx_date),
     row.tx_time || '',
@@ -61,6 +61,7 @@ function exportTransactions(rows) {
     row.description,
     row.counterparty || '',
     row.external_ref || '',
+    row.notes || '',
     row.category_name || '',
     row.amount > 0 ? row.amount : '',
     row.amount < 0 ? Math.abs(row.amount) : '',
@@ -71,7 +72,7 @@ function exportTransactions(rows) {
 function exportTransactionsWorkbook(rows) {
   const { headers, body } = exportTransactions(rows);
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheetFromRows([headers, ...body], [14, 8, 10, 48, 28, 22, 28, 16, 16]), 'Transaksi');
+  XLSX.utils.book_append_sheet(workbook, worksheetFromRows([headers, ...body], [14, 8, 10, 48, 28, 22, 36, 28, 16, 16]), 'Transaksi');
   return workbookToBuffer(workbook);
 }
 
@@ -108,7 +109,7 @@ function exportReportWorkbook(report, transactions, flatTree) {
   XLSX.utils.book_append_sheet(workbook, worksheetFromRows(categoryRows, [44, 16, 16, 16]), 'Rekap Kategori');
 
   const { headers, body } = exportTransactions(transactions);
-  XLSX.utils.book_append_sheet(workbook, worksheetFromRows([headers, ...body], [14, 8, 10, 48, 28, 22, 28, 16, 16]), 'Transaksi');
+  XLSX.utils.book_append_sheet(workbook, worksheetFromRows([headers, ...body], [14, 8, 10, 48, 28, 22, 36, 28, 16, 16]), 'Transaksi');
 
   return workbookToBuffer(workbook);
 }

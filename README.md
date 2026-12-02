@@ -10,9 +10,10 @@ rekening BSI, penerimaan QRIS BRImo, dan kas tunai dalam satu pembukuan.
 - **Laporan** tahunan: rekap bulanan (agregat) dengan saldo kumulatif, rincian
   kategori bertingkat per bulan, rekap kategori hirarki, transaksi tanpa kategori,
   serta unduhan Excel.
-- **Transaksi**: pencarian deskripsi/referensi, filter sumber, kategori (termasuk
-  subkategori), rentang tanggal, rentang nominal, dan status "tanpa kategori";
-  penandaan kategori langsung dari tabel; ekspor Excel/CSV.
+- **Transaksi**: filter langsung pada header kolom (deskripsi, sumber, kategori,
+  rentang tanggal, rentang nominal, dan catatan), kategori bertingkat maupun
+  "tanpa kategori", penandaan kategori serta catatan bebas langsung dari tabel;
+  ekspor Excel/CSV.
 - **Upload** tiga sumber dengan tab terpisah: mutasi BSI (.xls/.xlsx), laporan
   QRIS BRImo (.xlsx), dan kas tunai (Excel per bulan). Duplikat otomatis dilewati
   sehingga upload ulang aman, template tersedia, dan riwayat unggahan bisa

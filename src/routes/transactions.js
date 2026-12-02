@@ -11,9 +11,10 @@ const { intOrNull } = require('../utils/validation');
 function searchQuery(filters, extra = {}) {
   const params = new URLSearchParams();
   if (filters.q) params.set('q', filters.q);
+  if (filters.notes) params.set('catatan', filters.notes);
   if (filters.source) params.set('source', filters.source);
-  if (filters.untagged) params.set('tanpa_kategori', '1');
-  if (filters.categoryId) params.set('kategori', filters.categoryId);
+  if (filters.untagged) params.set('kategori', '__untagged__');
+  else if (filters.categoryId) params.set('kategori', filters.categoryId);
   if (filters.dateFrom) params.set('dari', filters.dateFrom);
   if (filters.dateTo) params.set('sampai', filters.dateTo);
   if (filters.amountMin !== null) params.set('nominal_min', filters.amountMin);
@@ -65,6 +66,21 @@ function transactionRoutes({ db }) {
       categories: categoryOptions(db),
       searchQuery: (extra) => searchQuery(filters, extra),
     });
+  });
+
+  router.post('/transaksi/:id/catatan', requireEditor, (req, res) => {
+    const id = intOrNull(req.params.id);
+    const notes = String(req.body.notes || '').trim().slice(0, 500);
+    const tx = id ? db.prepare('SELECT id FROM transactions WHERE id = ?').get(id) : null;
+
+    if (!tx) {
+      setFlash(req, 'danger', 'Transaksi tidak ditemukan.');
+      return res.redirect(backTo(req, '/transaksi'));
+    }
+
+    db.prepare('UPDATE transactions SET notes = ? WHERE id = ?').run(notes, id);
+    setFlash(req, 'success', notes ? 'Catatan transaksi disimpan.' : 'Catatan transaksi dihapus.');
+    return res.redirect(backTo(req, '/transaksi'));
   });
 
   router.post('/transaksi/:id/kategori', requireEditor, (req, res) => {

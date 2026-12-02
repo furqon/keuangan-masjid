@@ -18,12 +18,15 @@ function normalizeFilters(query = {}) {
     ? String(query.sampai) : '';
   const amountMin = parseNonNegative(query.nominal_min);
   const amountMax = parseNonNegative(query.nominal_max);
+  const categoryRaw = String(query.kategori || '').trim();
+  const untagged = query.tanpa_kategori === '1' || query.tanpa_kategori === 'on' || categoryRaw === '__untagged__';
 
   return {
     q: String(query.q || '').trim().slice(0, 120),
-    untagged: query.tanpa_kategori === '1' || query.tanpa_kategori === 'on',
+    notes: String(query.catatan || '').trim().slice(0, 120),
+    untagged,
     source: ['bsi', 'qris', 'cash'].includes(query.source) ? query.source : '',
-    categoryId: toPositiveInt(query.kategori),
+    categoryId: untagged ? null : toPositiveInt(categoryRaw),
     dateFrom,
     dateTo,
     amountMin: amountMin !== null && amountMax !== null && amountMin > amountMax ? amountMax : amountMin,
@@ -41,9 +44,13 @@ function buildWhere(filters) {
   const clauses = [];
   const params = [];
   if (filters.q) {
-    clauses.push('(t.description LIKE ? OR t.counterparty LIKE ? OR t.external_ref LIKE ? OR c.name LIKE ?)');
+    clauses.push('(t.description LIKE ? OR t.counterparty LIKE ? OR t.external_ref LIKE ? OR t.notes LIKE ? OR c.name LIKE ?)');
     const like = `%${filters.q}%`;
-    params.push(like, like, like, like);
+    params.push(like, like, like, like, like);
+  }
+  if (filters.notes) {
+    clauses.push('t.notes LIKE ?');
+    params.push(`%${filters.notes}%`);
   }
   if (filters.source) {
     clauses.push('t.source = ?');
@@ -83,7 +90,7 @@ function listTransactions(db, filters, { limit = PAGE_SIZE, offset = 0 } = {}) {
   const where = buildWhere(filters);
   const rows = db.prepare(`
     SELECT t.id, t.source, t.tx_date, t.tx_time, t.description, t.counterparty, t.amount,
-           t.balance, t.external_ref, t.category_id, c.name AS category_name
+           t.balance, t.external_ref, t.notes, t.category_id, c.name AS category_name
     FROM transactions t
     LEFT JOIN categories c ON c.id = t.category_id
     ${where.sql}
@@ -108,7 +115,7 @@ function allFilteredTransactions(db, filters) {
   const where = buildWhere(filters);
   return db.prepare(`
     SELECT t.source, t.tx_date, t.tx_time, t.description, t.counterparty, t.external_ref,
-           t.amount, t.category_id, c.name AS category_name
+           t.notes, t.amount, t.category_id, c.name AS category_name
     FROM transactions t
     LEFT JOIN categories c ON c.id = t.category_id
     ${where.sql}

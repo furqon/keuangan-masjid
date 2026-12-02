@@ -66,6 +66,49 @@
     });
   });
 
+  /* ---------------------------------------------- transaction table filters */
+  const txFilterForm = document.getElementById('tx-filter-form');
+  if (txFilterForm) {
+    const applyFilters = () => {
+      if (typeof txFilterForm.requestSubmit === 'function') txFilterForm.requestSubmit();
+      else txFilterForm.submit();
+    };
+
+    [document.getElementById('filter-q'), document.getElementById('filter-catatan')].forEach((input) => {
+      if (!input) return;
+      input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        applyFilters();
+      });
+    });
+
+    document.querySelectorAll('[data-filter-auto]').forEach((input) => {
+      input.addEventListener('change', applyFilters);
+    });
+  }
+
+  /* ----------------------------------------------------- inline notes save */
+  document.querySelectorAll('form[data-note-form]').forEach((form) => {
+    const input = form.querySelector('.note-input');
+    if (!input) return;
+    let submitted = false;
+
+    const saveIfChanged = () => {
+      if (submitted || input.value === input.defaultValue) return;
+      submitted = true;
+      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      else form.submit();
+    };
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      if (input.value === input.defaultValue) input.blur();
+      else saveIfChanged();
+    });
+  });
+
   /* ------------------------------------------------- confirm before delete */
   document.querySelectorAll('form[data-confirm]').forEach((form) => {
     form.addEventListener('submit', (event) => {

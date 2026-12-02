@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const Database = require('better-sqlite3');
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   balance      INTEGER,
   external_ref TEXT,
   dedupe_key   TEXT NOT NULL,
+  notes        TEXT NOT NULL DEFAULT '',
   category_id  INTEGER REFERENCES categories(id) ON DELETE SET NULL,
   created_at   TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (source, dedupe_key)
@@ -101,6 +102,14 @@ function seedSettings(db, config) {
     .run(config.masjidName);
 }
 
+function migrate(db) {
+  const columns = db.prepare('PRAGMA table_info(transactions)').all();
+  if (!columns.some((column) => column.name === 'notes')) {
+    db.exec("ALTER TABLE transactions ADD COLUMN notes TEXT NOT NULL DEFAULT ''");
+  }
+  db.pragma(`user_version = ${SCHEMA_VERSION}`);
+}
+
 function openDatabase(config) {
   ensureDirFor(config.databasePath);
   const db = new Database(config.databasePath);
@@ -111,7 +120,7 @@ function openDatabase(config) {
   db.pragma('synchronous = NORMAL');
 
   db.exec(SCHEMA);
-  db.pragma(`user_version = ${SCHEMA_VERSION}`);
+  migrate(db);
 
   seedSettings(db, config);
   const seededAdmin = seedAdmin(db, config);

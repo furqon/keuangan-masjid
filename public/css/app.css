@@ -1230,7 +1230,206 @@ code {
 }
 
 .tx-table {
-  min-width: 900px;
+  min-width: 820px;
+  table-layout: fixed;
+}
+
+.tx-col-date {
+  width: 132px;
+}
+
+.tx-col-source {
+  width: 68px;
+}
+
+.tx-col-category {
+  width: 230px;
+}
+
+.tx-col-amount {
+  width: 96px;
+}
+
+.tx-col-note {
+  width: 135px;
+}
+
+/* filters live inside the table header */
+.tx-filter-row th {
+  vertical-align: top;
+  padding: 8px 10px 10px;
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.filter-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 31px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.filter-input:focus {
+  outline: 2px solid var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.filter-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.filter-sub {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.filter-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.filter-note .filter-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.filter-apply {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 31px;
+  height: 31px;
+  padding: 0;
+  border: 1px solid var(--primary);
+  border-radius: 7px;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+}
+
+.filter-apply:hover {
+  background: var(--primary-dark);
+}
+
+.filter-apply .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.filter-reset {
+  display: block;
+  width: max-content;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  text-decoration: underline;
+}
+
+.filter-reset:hover {
+  color: var(--danger);
+}
+
+.filter-input.is-untagged,
+.select-sm.is-untagged {
+  border-color: #e2b6b3;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.option-untagged {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.tag-untagged {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.note-form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.note-input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 26px 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 11.5px;
+}
+
+.note-input::placeholder {
+  color: #9aaaa0;
+}
+
+.note-input:hover {
+  border-color: var(--border);
+  background: #fff;
+}
+
+.note-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--primary-soft);
+}
+
+.note-save {
+  position: absolute;
+  right: 2px;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+
+.note-save .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.note-form:hover .note-save,
+.note-form:focus-within .note-save {
+  opacity: 1;
+}
+
+.note-text {
+  display: inline-block;
+  max-width: 230px;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  word-break: break-word;
+}
+
+.note-text.is-empty {
+  color: var(--muted);
 }
 
 .row-empty {
@@ -2782,13 +2981,71 @@ body.error-page {
     display: block;
   }
 
+  .tx-table thead tr.tx-head {
+    display: none;
+  }
+
+  .tx-table thead tr.tx-filter-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px;
+    background: var(--surface-muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tx-filter-row th {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+  }
+
+  .tx-filter-row th::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+
+  .tx-filter-row .filter-sub {
+    display: none;
+  }
+
+  .tx-filter-row .filter-stack {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .tx-filter-row .filter-input {
+    min-height: 36px;
+    font-size: 12px;
+  }
+
+  .tx-filter-row .filter-apply {
+    width: 36px;
+    height: 36px;
+  }
+
+  .tx-filter-row .filter-reset {
+    font-size: 11px;
+  }
+
   .tx-table tr.tx-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "date amount"
       "desc desc"
-      "cat cat";
+      "cat cat"
+      "note note";
     column-gap: 12px;
     row-gap: 7px;
     padding: 12px 14px;
@@ -2827,6 +3084,28 @@ body.error-page {
   .tx-table .amount-cell {
     grid-area: amount;
     font-size: 13px;
+  }
+
+  .tx-table .note-cell {
+    grid-area: note;
+    padding-top: 5px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .tx-table .note-form {
+    min-width: 0;
+  }
+
+  .tx-table .note-input {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    font-size: 12px;
+  }
+
+  .tx-table .note-save {
+    width: 28px;
+    height: 28px;
+    opacity: 1;
   }
 
   .tx-table .desc-text {
@@ -2901,6 +3180,8 @@ body.error-page {
   .topbar,
   .page-toolbar,
   .filter-card,
+  .tx-filter-row,
+  .filter-reset,
   .toast-region,
   .sidebar-backdrop,
   .no-print {
