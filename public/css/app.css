@@ -1063,6 +1063,20 @@ code {
   word-break: break-word;
 }
 
+.report-stats .stat-value {
+  font-size: clamp(19px, 1.75vw, 24px);
+  white-space: nowrap;
+}
+
+/* Long amounts shrink to keep the currency symbol on the same line. */
+.report-stats .stat-value[data-len="lg"] {
+  font-size: clamp(17px, 1.5vw, 21px);
+}
+
+.report-stats .stat-value[data-len="xl"] {
+  font-size: clamp(15px, 1.25vw, 18px);
+}
+
 .stat-note {
   font-size: 11.5px;
   color: var(--muted);
@@ -1886,6 +1900,20 @@ body.filter-open {
   height: 15px;
 }
 
+.report-category {
+  scroll-margin-top: 88px;
+}
+
+.report-filter {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.report-filter .field-inline {
+  gap: 6px;
+}
+
 .month-label {
   display: block;
   font-weight: 600;
@@ -2115,6 +2143,17 @@ details[open] > summary .tree-caret {
   width: 14px;
   height: 14px;
   margin-top: 1px;
+}
+
+.tree-note a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tree-note a:hover {
+  text-decoration: underline;
 }
 
 /* ==========================================================================

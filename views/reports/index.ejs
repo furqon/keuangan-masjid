@@ -7,6 +7,8 @@
     }) %>
 
     <main class="page" id="main">
+      <% const categoryMonth = categoryReport.month ? report.months[categoryReport.month - 1] : null; %>
+
       <div class="page-toolbar">
         <div class="segmented-note">
           <span class="dot"></span>
@@ -31,12 +33,13 @@
         </div>
       </div>
 
-      <section class="stat-grid" aria-label="Ringkasan tahun <%= report.year %>">
+      <section class="stat-grid report-stats" aria-label="Ringkasan tahun <%= report.year %>">
         <article class="stat-card">
           <span class="stat-icon tone-in"><%- include('../partials/icons', { name: 'wallet' }) %></span>
           <div class="stat-body">
             <span class="stat-label">Total Pemasukan</span>
-            <strong class="stat-value"><%= rp(report.summary.income) %></strong>
+            <% const incomeText = rp(report.summary.income); %>
+            <strong class="stat-value" data-len="<%= incomeText.length > 19 ? 'xl' : (incomeText.length > 16 ? 'lg' : '') %>"><%= incomeText %></strong>
             <span class="stat-note"><%= report.summary.count %> transaksi tercatat</span>
           </div>
         </article>
@@ -44,7 +47,8 @@
           <span class="stat-icon tone-out"><%- include('../partials/icons', { name: 'download' }) %></span>
           <div class="stat-body">
             <span class="stat-label">Total Pengeluaran</span>
-            <strong class="stat-value"><%= rp(report.summary.expense) %></strong>
+            <% const expenseText = rp(report.summary.expense); %>
+            <strong class="stat-value" data-len="<%= expenseText.length > 19 ? 'xl' : (expenseText.length > 16 ? 'lg' : '') %>"><%= expenseText %></strong>
             <span class="stat-note"><%= report.summary.count ? Math.round((report.summary.expense / Math.max(report.summary.income, 1)) * 100) : 0 %>% dari pemasukan</span>
           </div>
         </article>
@@ -52,10 +56,73 @@
           <span class="stat-icon tone-balance"><%- include('../partials/icons', { name: 'chart' }) %></span>
           <div class="stat-body">
             <span class="stat-label">Saldo Bersih</span>
-            <strong class="stat-value"><%= rp(report.summary.net) %></strong>
+            <% const netText = rp(report.summary.net); %>
+            <strong class="stat-value" data-len="<%= netText.length > 19 ? 'xl' : (netText.length > 16 ? 'lg' : '') %>"><%= netText %></strong>
             <span class="stat-note">Pemasukan − pengeluaran</span>
           </div>
         </article>
+      </section>
+
+      <section class="card report-category" id="kategori" aria-labelledby="kategori-title">
+        <div class="card-head">
+          <div>
+            <h2 id="kategori-title">Rekap per Kategori</h2>
+            <p>Data <%= categoryMonth ? categoryMonth.label + ' ' + report.year : 'tahun ' + report.year %>. Klik kategori untuk membuka subkategori.</p>
+          </div>
+          <form class="inline-form report-filter" method="get" action="/laporan#kategori">
+            <label class="field-inline" for="kategori-tahun">
+              <span>Tahun</span>
+              <select id="kategori-tahun" name="tahun" class="select select-sm" data-autosubmit>
+                <% report.availableYears.forEach(function (year) { %>
+                  <option value="<%= year %>" <%= year === report.year ? 'selected' : '' %>><%= year %></option>
+                <% }); %>
+              </select>
+            </label>
+            <label class="field-inline" for="kategori-bulan">
+              <span>Bulan</span>
+              <select id="kategori-bulan" name="bulan" class="select select-sm" data-autosubmit>
+                <option value="">Semua bulan</option>
+                <% report.months.forEach(function (month) { %>
+                  <option value="<%= month.number %>" <%= categoryReport.month === month.number ? 'selected' : '' %>><%= month.label %></option>
+                <% }); %>
+              </select>
+            </label>
+            <noscript><button type="submit" class="btn btn-sm btn-secondary">Terapkan</button></noscript>
+          </form>
+        </div>
+
+        <% if (categoryReport.categoryTree.length === 0 && categoryReport.untagged.count === 0) { %>
+          <div class="empty-state">
+            <span class="empty-icon"><%- include('../partials/icons', { name: 'tag' }) %></span>
+            <h3>Belum ada data kategori</h3>
+            <p><% if (categoryMonth) { %>Tidak ada transaksi berkategori pada <%= categoryMonth.label %> <%= report.year %>.<% } else { %>Belum ada transaksi berkategori pada tahun <%= report.year %>.<% } %></p>
+            <% if (canEdit && !categoryMonth) { %><a class="btn btn-primary" href="/kategori">Kelola kategori</a><% } %>
+          </div>
+        <% } else { %>
+          <% if (categoryReport.categoryTree.length > 0) { %>
+            <div class="tree-head">
+              <span>Kategori</span><span>Pemasukan</span><span>Pengeluaran</span><span>Selisih</span>
+            </div>
+            <%- include('../partials/category-tree', { nodes: categoryReport.categoryTree, depth: 0 }) %>
+          <% } %>
+          <% if (categoryReport.untagged.count > 0) { %>
+            <% if (categoryReport.categoryTree.length === 0) { %>
+              <div class="tree-head">
+                <span>Kategori</span><span>Pemasukan</span><span>Pengeluaran</span><span>Selisih</span>
+              </div>
+            <% } %>
+            <div class="tree-row tree-untagged">
+              <span class="tree-name"><span class="tree-spacer"></span>Tanpa kategori <small>(<%= categoryReport.untagged.count %> transaksi)</small></span>
+              <span class="tree-val in"><%= rp(categoryReport.untagged.income) %></span>
+              <span class="tree-val out"><%= rp(categoryReport.untagged.expense) %></span>
+              <span class="tree-val"><%= rp(categoryReport.untagged.income - categoryReport.untagged.expense) %></span>
+          </div>
+          <div class="tree-note">
+            <%- include('../partials/icons', { name: 'info' }) %>
+            <span><% if (categoryReport.categoryTree.length > 0) { %>Transaksi tanpa kategori tidak termasuk dalam pohon kategori di atas, tetapi tetap dihitung pada total laporan. <% } else { %>Transaksi tanpa kategori tetap dihitung pada total laporan. <% } %><a href="/transaksi?tanpa_kategori=1">Lihat transaksi</a></span>
+          </div>
+          <% } %>
+        <% } %>
       </section>
 
       <section class="card">
@@ -134,44 +201,6 @@
             </tfoot>
           </table>
         </div>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <div>
-            <h2>Rekap per Kategori</h2>
-            <p>Kategori bertingkat dipisahkan dengan tanda <code>-</code>. Klik untuk membuka subkategori.</p>
-          </div>
-          <% if (report.untagged.count > 0) { %>
-            <a class="chip chip-warn" href="/transaksi?tanpa_kategori=1"><%= report.untagged.count %> tanpa kategori</a>
-          <% } %>
-        </div>
-
-        <% if (report.categoryTree.length === 0) { %>
-          <div class="empty-state">
-            <span class="empty-icon"><%- include('../partials/icons', { name: 'tag' }) %></span>
-            <h3>Belum ada kategori</h3>
-            <p>Tambahkan kategori transaksi agar laporan dapat dikelompokkan secara bertingkat.</p>
-            <% if (canEdit) { %><a class="btn btn-primary" href="/kategori">Tambah kategori</a><% } %>
-          </div>
-        <% } else { %>
-          <div class="tree-head">
-            <span>Kategori</span><span>Pemasukan</span><span>Pengeluaran</span><span>Selisih</span>
-          </div>
-          <%- include('../partials/category-tree', { nodes: report.categoryTree, depth: 0 }) %>
-          <% if (report.untagged.count > 0) { %>
-            <div class="tree-row tree-untagged">
-              <span class="tree-name"><span class="tree-spacer"></span>Tanpa kategori <small>(<%= report.untagged.count %> transaksi)</small></span>
-              <span class="tree-val in"><%= rp(report.untagged.income) %></span>
-              <span class="tree-val out"><%= rp(report.untagged.expense) %></span>
-              <span class="tree-val"><%= rp(report.untagged.income - report.untagged.expense) %></span>
-            </div>
-          <% } %>
-          <div class="tree-note">
-            <%- include('../partials/icons', { name: 'info' }) %>
-            <span>Transaksi tanpa kategori tidak termasuk dalam pohon kategori di atas, tetapi tetap dihitung pada total laporan.</span>
-          </div>
-        <% } %>
       </section>
     </main>
   </div>

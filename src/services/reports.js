@@ -19,6 +19,11 @@ function normalizeYear(db, input) {
   return availableYears(db)[0];
 }
 
+function normalizeMonth(input) {
+  const month = Number.parseInt(input, 10);
+  return Number.isFinite(month) && month >= 1 && month <= 12 ? month : null;
+}
+
 // Amounts roll up into implicit parent paths (e.g. "Pemasukan" for
 // "Pemasukan-Infaq-Jumat"), so children are summed into every ancestor once.
 function buildTree(rows) {
@@ -72,63 +77,78 @@ function buildTree(rows) {
   return toArray(root.children);
 }
 
+function getCategoryReport(db, year, month = null) {
+  const yearText = String(year);
+  const monthText = month ? String(month).padStart(2, '0') : null;
+  const monthSql = monthText ? 'AND substr(t.tx_date, 6, 2) = ?' : '';
+  const params = monthText ? [yearText, monthText] : [yearText];
+
+  const categoryRows = db.prepare(`
+    SELECT c.name,
+  COALESCE(SUM(CASE WHEN t.amount > 0 THEN t.amount ELSE 0 END), 0) AS income,
+  COALESCE(SUM(CASE WHEN t.amount < 0 THEN -t.amount ELSE 0 END), 0) AS expense
+  FROM transactions t JOIN categories c ON c.id = t.category_id
+    WHERE substr(t.tx_date, 1, 4) = ? ${monthSql}
+  GROUP BY c.name
+  `).all(...params);
+
+  const untagged = db.prepare(`
+    SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS income,
+  COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) AS expense,
+  COUNT(*) AS count
+  FROM transactions
+    WHERE substr(tx_date, 1, 4) = ? ${monthText ? 'AND substr(tx_date, 6, 2) = ?' : ''}
+  AND category_id IS NULL
+  `).get(...params);
+
+  return {
+    month: monthText ? Number(monthText) : null,
+    categoryTree: buildTree(categoryRows),
+    untagged,
+  };
+}
+
 function getReport(db, year) {
   const yearText = String(year);
   const summary = db.prepare(`
     SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS income,
-           COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) AS expense,
-           COALESCE(SUM(amount), 0) AS net,
-           COUNT(*) AS count
-    FROM transactions WHERE substr(tx_date, 1, 4) = ?
+  COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) AS expense,
+  COALESCE(SUM(amount), 0) AS net,
+  COUNT(*) AS count
+  FROM transactions WHERE substr(tx_date, 1, 4) = ?
   `).get(yearText);
 
   const monthRows = db.prepare(`
     SELECT substr(tx_date, 6, 2) AS month,
-           COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS income,
-           COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) AS expense,
-           COALESCE(SUM(amount), 0) AS net,
-           COUNT(*) AS count
-    FROM transactions WHERE substr(tx_date, 1, 4) = ?
-    GROUP BY month ORDER BY month
+  COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS income,
+  COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) AS expense,
+  COALESCE(SUM(amount), 0) AS net,
+  COUNT(*) AS count
+  FROM transactions WHERE substr(tx_date, 1, 4) = ?
+  GROUP BY month ORDER BY month
   `).all(yearText);
   const byMonth = new Map(monthRows.map((row) => [Number(row.month), row]));
 
-  const categoryRows = db.prepare(`
-    SELECT c.name,
-           COALESCE(SUM(CASE WHEN t.amount > 0 THEN t.amount ELSE 0 END), 0) AS income,
-           COALESCE(SUM(CASE WHEN t.amount < 0 THEN -t.amount ELSE 0 END), 0) AS expense
-    FROM transactions t JOIN categories c ON c.id = t.category_id
-    WHERE substr(t.tx_date, 1, 4) = ?
-    GROUP BY c.name
-  `).all(yearText);
-
   // The category tree only shows categories that actually moved money this year;
   // empty categories are already listed on the category management page.
-  const categoryTree = buildTree(categoryRows);
-
-  const untagged = db.prepare(`
-    SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS income,
-           COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) AS expense,
-           COUNT(*) AS count
-    FROM transactions WHERE substr(tx_date, 1, 4) = ? AND category_id IS NULL
-  `).get(yearText);
+  const { categoryTree, untagged } = getCategoryReport(db, year);
 
   const monthlyCategoryRows = db.prepare(`
     SELECT substr(t.tx_date, 6, 2) AS month, c.name,
-           COALESCE(SUM(CASE WHEN t.amount > 0 THEN t.amount ELSE 0 END), 0) AS income,
-           COALESCE(SUM(CASE WHEN t.amount < 0 THEN -t.amount ELSE 0 END), 0) AS expense
-    FROM transactions t JOIN categories c ON c.id = t.category_id
+  COALESCE(SUM(CASE WHEN t.amount > 0 THEN t.amount ELSE 0 END), 0) AS income,
+  COALESCE(SUM(CASE WHEN t.amount < 0 THEN -t.amount ELSE 0 END), 0) AS expense
+  FROM transactions t JOIN categories c ON c.id = t.category_id
     WHERE substr(t.tx_date, 1, 4) = ?
-    GROUP BY month, c.name
+  GROUP BY month, c.name
   `).all(yearText);
 
   const monthlyUntagged = db.prepare(`
     SELECT substr(tx_date, 6, 2) AS month,
-           COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS income,
-           COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) AS expense,
-           COUNT(*) AS count
-    FROM transactions WHERE substr(tx_date, 1, 4) = ? AND category_id IS NULL
-    GROUP BY month
+  COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS income,
+  COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) AS expense,
+  COUNT(*) AS count
+  FROM transactions WHERE substr(tx_date, 1, 4) = ? AND category_id IS NULL
+  GROUP BY month
   `).all(yearText);
   const untaggedByMonth = new Map(monthlyUntagged.map((row) => [Number(row.month), row]));
 
@@ -175,4 +195,4 @@ function flattenTree(nodes, depth = 0, result = []) {
   return result;
 }
 
-module.exports = { getReport, availableYears, normalizeYear, buildTree, flattenTree };
+module.exports = { getReport, getCategoryReport, availableYears, normalizeYear, normalizeMonth, buildTree, flattenTree };

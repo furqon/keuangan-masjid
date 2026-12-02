@@ -2,7 +2,7 @@
 
 const { Router } = require('express');
 const { requireAuth } = require('../middleware/auth');
-const { getReport, normalizeYear, flattenTree } = require('../services/reports');
+const { getReport, getCategoryReport, normalizeYear, normalizeMonth, flattenTree } = require('../services/reports');
 const { allFilteredTransactions } = require('../services/transactions');
 const { exportReportWorkbook } = require('../services/files');
 const { contentDisposition } = require('../utils/http');
@@ -12,6 +12,7 @@ function reportRoutes({ db }) {
 
   router.get('/laporan', requireAuth, (req, res) => {
     const report = getReport(db, normalizeYear(db, req.query.tahun));
+    const categoryReport = getCategoryReport(db, report.year, normalizeMonth(req.query.bulan));
 
     if (req.query.unduh === 'xlsx') {
       const transactions = allFilteredTransactions(db, { dateFrom: `${report.year}-01-01`, dateTo: `${report.year}-12-31` });
@@ -26,6 +27,7 @@ function reportRoutes({ db }) {
       bodyClass: 'app-page',
       activeNav: 'report',
       report,
+      categoryReport,
     });
   });
 
