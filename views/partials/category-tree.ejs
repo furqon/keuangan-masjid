@@ -1,0 +1,34 @@
+<% if (!nodes || nodes.length === 0) { %>
+  <% if (depth === 0) { %><p class="muted small">Belum ada transaksi berkategori pada periode ini.</p><% } %>
+<% } else { %>
+  <div class="tree">
+    <% nodes.forEach(function (node) { %>
+      <div class="tree-item">
+        <% if (node.children.length > 0) { %>
+          <details class="tree-details">
+            <summary class="tree-row tree-summary">
+              <span class="tree-name">
+                <span class="tree-caret" aria-hidden="true"></span>
+                <span class="tree-label"><%= node.label %></span>
+              </span>
+              <span class="tree-val in"><%= rp(node.income) %></span>
+              <span class="tree-val out"><%= rp(node.expense) %></span>
+              <span class="tree-val strong"><%= rp(node.net) %></span>
+            </summary>
+            <%- include('category-tree', { nodes: node.children, depth: depth + 1 }) %>
+          </details>
+        <% } else { %>
+          <div class="tree-row tree-leaf">
+            <span class="tree-name">
+              <span class="tree-spacer" aria-hidden="true"></span>
+              <span class="tree-label"><%= node.label %></span>
+            </span>
+            <span class="tree-val in"><%= rp(node.income) %></span>
+            <span class="tree-val out"><%= rp(node.expense) %></span>
+            <span class="tree-val strong"><%= rp(node.net) %></span>
+          </div>
+        <% } %>
+      </div>
+    <% }); %>
+  </div>
+<% } %>

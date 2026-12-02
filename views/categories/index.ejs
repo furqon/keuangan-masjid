@@ -1,0 +1,126 @@
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar', {
+      title: 'Kategori',
+      subtitle: 'Kelompokkan transaksi dengan kategori bertingkat, pisahkan tingkat dengan tanda “-”.'
+    }) %>
+
+    <main class="page" id="main">
+      <div class="stat-grid stat-grid-3">
+        <article class="stat-card compact">
+          <span class="stat-icon tone-in"><%- include('../partials/icons', { name: 'tag' }) %></span>
+          <div class="stat-body">
+            <span class="stat-label">Kategori</span>
+            <strong class="stat-value"><%= categoryCount %></strong>
+          </div>
+        </article>
+        <article class="stat-card compact">
+          <span class="stat-icon tone-in"><%- include('../partials/icons', { name: 'check' }) %></span>
+          <div class="stat-body">
+            <span class="stat-label">Transaksi berkategori</span>
+            <strong class="stat-value"><%= totalTransactions - untagged %> / <%= totalTransactions %></strong>
+          </div>
+        </article>
+        <article class="stat-card compact">
+          <span class="stat-icon tone-out"><%- include('../partials/icons', { name: 'info' }) %></span>
+          <div class="stat-body">
+            <span class="stat-label">Belum berkategori</span>
+            <strong class="stat-value"><%= untagged %></strong>
+            <% if (untagged > 0) { %><a class="stat-note link" href="/transaksi?tanpa_kategori=1">Kelola transaksi →</a><% } %>
+          </div>
+        </article>
+      </div>
+
+      <div class="split-layout">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Tambah kategori</h2>
+              <p>Contoh: <code>Pemasukan-Infaq-Jumat</code> akan menjadi tiga tingkat yang dapat dibuka-tutup di laporan.</p>
+            </div>
+          </div>
+          <form method="post" action="/kategori" class="form-stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="field">
+              <label for="name">Nama kategori</label>
+              <input type="text" id="name" name="name" required maxlength="160" placeholder="Pemasukan-Infaq-Jumat" data-category-input>
+              <small class="hint">Gunakan huruf, angka, spasi, dan tanda “-” untuk memisahkan tingkat.</small>
+            </div>
+            <div class="preview-box" data-category-preview hidden>
+              <span class="preview-label">Pratinjau pohon</span>
+              <div class="preview-tree" data-category-preview-tree></div>
+            </div>
+            <button type="submit" class="btn btn-primary">
+              <%- include('../partials/icons', { name: 'plus' }) %>
+              Tambah kategori
+            </button>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Daftar kategori</h2>
+              <p><%= categoryCount %> kategori tersimpan.</p>
+            </div>
+          </div>
+          <% if (categories.length === 0) { %>
+            <div class="empty-state compact">
+              <span class="empty-icon"><%- include('../partials/icons', { name: 'tag' }) %></span>
+              <h3>Belum ada kategori</h3>
+              <p>Tambahkan kategori pertama di formulir sebelah.</p>
+            </div>
+          <% } else { %>
+            <ul class="category-list">
+              <% categories.forEach(function (category) { %>
+                <% if (category.type === 'group') { %>
+                  <li class="category-item category-group">
+                    <div class="category-summary">
+                      <span class="category-name <%= category.indentClass %>">
+                        <span class="group-mark" aria-hidden="true">+</span>
+                        <span class="category-label"><%= category.label %></span>
+                      </span>
+                      <span class="category-path"><%= category.name %></span>
+                      <span class="usage-count"><%= num(category.usage_count) %> transaksi</span>
+                      <span class="group-note">induk</span>
+                    </div>
+                  </li>
+                <% } else { %>
+                  <li class="category-item">
+                    <details class="category-details">
+                      <summary class="category-summary">
+                        <span class="category-name <%= category.indentClass %>">
+                          <span class="category-label"><%= category.label %></span>
+                        </span>
+                        <span class="category-path"><%= category.name %></span>
+                        <span class="usage-count"><%= num(category.usage_count) %> transaksi</span>
+                        <span class="category-actions" data-stop-toggle>
+                          <button type="button" class="icon-button" title="Ubah nama" aria-label="Ubah <%= category.name %>" data-open-edit="edit-<%= category.id %>">
+                            <%- include('../partials/icons', { name: 'edit' }) %>
+                          </button>
+                          <form method="post" action="/kategori/<%= category.id %>/hapus" data-confirm="Hapus kategori &quot;<%= category.name %>&quot; beserta subkategorinya? Transaksi terkait akan menjadi tanpa kategori.">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="icon-button danger" title="Hapus" aria-label="Hapus <%= category.name %>">
+                              <%- include('../partials/icons', { name: 'trash' }) %>
+                            </button>
+                          </form>
+                        </span>
+                      </summary>
+                      <form method="post" action="/kategori/<%= category.id %>/ubah" class="inline-edit" id="edit-<%= category.id %>">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <label class="sr-only" for="edit-name-<%= category.id %>">Nama kategori baru</label>
+                        <input type="text" id="edit-name-<%= category.id %>" name="name" value="<%= category.name %>" required maxlength="160">
+                        <button type="submit" class="btn btn-sm btn-primary">Simpan</button>
+                      </form>
+                    </details>
+                  </li>
+                <% } %>
+              <% }); %>
+            </ul>
+          <% } %>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>

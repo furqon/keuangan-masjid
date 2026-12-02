@@ -1,0 +1,57 @@
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar', {
+      title: 'Pengaturan',
+      subtitle: 'Identitas lembaga dan informasi sistem.'
+    }) %>
+
+    <main class="page" id="main">
+      <div class="split-layout">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Identitas Masjid</h2>
+              <p>Nama ini tampil di menu, laporan, dan judul halaman.</p>
+            </div>
+          </div>
+          <form method="post" action="/pengaturan" class="form-stack">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="field">
+              <label for="masjid_name">Nama masjid</label>
+              <input type="text" id="masjid_name" name="masjid_name" value="<%= masjidNameValue %>" required minlength="2" maxlength="100">
+            </div>
+            <button type="submit" class="btn btn-primary">
+              <%- include('../partials/icons', { name: 'check' }) %>
+              Simpan pengaturan
+            </button>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Informasi Sistem</h2>
+              <p>Ringkasan data yang tersimpan.</p>
+            </div>
+          </div>
+          <dl class="info-list">
+            <div><dt>Transaksi</dt><dd><%= num(stats.transactions) %></dd></div>
+            <div><dt>Kategori</dt><dd><%= num(stats.categories) %></dd></div>
+            <div><dt>Pengguna</dt><dd><%= num(stats.users) %></dd></div>
+            <div><dt>Riwayat upload</dt><dd><%= num(stats.uploads) %></dd></div>
+            <div class="info-wide"><dt>Database</dt><dd><code><%= databasePath %></code></dd></div>
+          </dl>
+          <div class="info-roles">
+            <h3>Hak akses per peran</h3>
+            <ul class="role-list">
+              <li><span class="badge role-admin">Administrator</span> laporan, transaksi, upload, kategori, pengguna, pengaturan</li>
+              <li><span class="badge role-editor">Editor</span> laporan, transaksi, upload, kategori</li>
+              <li><span class="badge role-user">Pengguna</span> laporan dan transaksi (hanya baca)</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>

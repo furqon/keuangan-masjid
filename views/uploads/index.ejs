@@ -1,0 +1,145 @@
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar', {
+      title: 'Upload Data',
+      subtitle: 'Impor mutasi bank, QRIS, dan kas tunai ke dalam satu pembukuan.'
+    }) %>
+
+    <main class="page" id="main">
+      <nav class="tabs" aria-label="Sumber data">
+        <% Object.values(sources).forEach(function (source) { %>
+          <a class="tab <%= activeTab === source.key ? 'is-active' : '' %>" href="/upload?tab=<%= source.key %>" <%= activeTab === source.key ? 'aria-current="page"' : '' %>>
+            <%- include('../partials/icons', { name: source.key === 'bsi' ? 'bank' : (source.key === 'qris' ? 'qris' : 'cash') }) %>
+            <span><%= source.label %></span>
+            <span class="tab-count"><%= num(counts[source.key].count) %></span>
+          </a>
+        <% }); %>
+      </nav>
+
+      <% Object.values(sources).filter(function (s) { return s.key === activeTab; }).forEach(function (source) { %>
+        <section class="card upload-card">
+          <div class="upload-head">
+            <span class="source-avatar source-<%= source.key %>"><%- include('../partials/icons', { name: source.key === 'bsi' ? 'bank' : (source.key === 'qris' ? 'qris' : 'cash') }) %></span>
+            <div>
+              <h2><%= source.label %></h2>
+              <p><%= source.description %></p>
+            </div>
+            <span class="chip"><%= num(counts[source.key].count) %> transaksi · <%= rp(counts[source.key].total) %></span>
+          </div>
+
+          <div class="upload-grid">
+            <form method="post" action="/upload/<%= source.key %>" enctype="multipart/form-data" class="upload-form" data-upload-form>
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <label class="dropzone" for="file-<%= source.key %>">
+                <input class="file-input" type="file" id="file-<%= source.key %>" name="file" accept=".xls,.xlsx" required data-file-input>
+                <span class="drop-icon"><%- include('../partials/icons', { name: 'upload' }) %></span>
+                <strong>Pilih file atau tarik ke sini</strong>
+                <small><%= source.extensions.join(' / ') %> · maksimal 10 MB</small>
+                <span class="file-name" data-file-name>Belum ada file dipilih</span>
+              </label>
+              <div class="upload-actions">
+                <a class="btn btn-secondary" href="/upload/template/<%= source.key %>">
+                  <%- include('../partials/icons', { name: 'download' }) %>
+                  Unduh template
+                </a>
+                <button type="submit" class="btn btn-primary" data-submit-label="Upload &amp; impor">
+                  <%- include('../partials/icons', { name: 'upload' }) %>
+                  <span>Upload &amp; impor</span>
+                </button>
+              </div>
+            </form>
+
+            <aside class="upload-guide">
+              <h3>Panduan singkat</h3>
+              <% if (source.key === 'bsi') { %>
+                <ul>
+                  <li>Gunakan file mutasi BSI asli (.xls) atau siapkan data mengikuti template.</li>
+                  <li>Transaksi duplikat dikenali dari nomor referensi, waktu, dan nominal sehingga upload ulang aman.</li>
+                  <li>Kolom Debet menjadi pengeluaran, kolom Kredit menjadi pemasukan.</li>
+                </ul>
+              <% } else if (source.key === 'qris') { %>
+                <ul>
+                  <li>Gunakan laporan transaksi QRIS merchant BRImo (.xlsx).</li>
+                  <li>Hanya baris dengan status <strong>Sales Success</strong> yang diimpor.</li>
+                  <li>Nomor Referensi dipakai sebagai kunci agar transaksi tidak ganda.</li>
+                </ul>
+              <% } else { %>
+                <ul>
+                  <li>Kolom <strong>Bulan</strong> menggunakan format <code>YYYY-MM</code>, misalnya <code>2026-09</code>.</li>
+                  <li>Isi salah satu dari Pemasukan atau Pengeluaran pada tiap baris.</li>
+                  <li>Upload ulang file yang sama tidak akan menggandakan data.</li>
+                </ul>
+              <% } %>
+              <div class="guide-note">
+                <%- include('../partials/icons', { name: 'lock' }) %>
+                <span>File diproses di server dan tidak disimpan permanen; hanya transaksinya yang masuk ke database.</span>
+              </div>
+            </aside>
+          </div>
+        </section>
+      <% }); %>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Riwayat Upload</h2>
+            <p>25 unggahan terakhir dari semua sumber data.</p>
+          </div>
+          <span class="chip"><%= recentUploads.length %> unggahan</span>
+        </div>
+        <% if (recentUploads.length === 0) { %>
+          <div class="empty-state compact">
+            <span class="empty-icon"><%- include('../partials/icons', { name: 'file' }) %></span>
+            <h3>Belum ada unggahan</h3>
+            <p>Riwayat akan muncul di sini setelah file pertama diimpor.</p>
+          </div>
+        <% } else { %>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">File</th>
+                  <th scope="col">Sumber</th>
+                  <th scope="col">Diunggah</th>
+                  <th scope="col" class="num">Baris</th>
+                  <th scope="col" class="num">Masuk</th>
+                  <th scope="col" class="num">Dilewati</th>
+                  <th scope="col"><span class="sr-only">Aksi</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <% recentUploads.forEach(function (item) { %>
+                  <tr>
+                    <td>
+                      <span class="file-cell"><%- include('../partials/icons', { name: 'file' }) %><span><%= item.filename %></span></span>
+                    </td>
+                    <td><span class="badge source-<%= item.source %>"><%= sources[item.source] ? sources[item.source].short : item.source %></span></td>
+                    <td class="date-cell">
+                      <strong><%= fmtDate(item.created_at) %></strong>
+                      <small><%= item.user_name || 'Pengguna terhapus' %></small>
+                    </td>
+                    <td class="num"><%= num(item.total_rows) %></td>
+                    <td class="num in"><%= num(item.inserted_rows) %></td>
+                    <td class="num"><%= num(item.skipped_rows) %></td>
+                    <td class="row-action">
+                      <% if (user && user.role === 'admin') { %>
+                        <form method="post" action="/upload/<%= item.id %>/hapus" data-confirm="Batalkan unggahan &quot;<%= item.filename %>&quot;? Transaksi dari unggahan ini akan dihapus.">
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                          <button type="submit" class="btn btn-sm btn-ghost row-delete" title="Batalkan unggahan">
+                            <%- include('../partials/icons', { name: 'trash' }) %>
+                            <span class="sr-only">Batalkan unggahan <%= item.filename %></span>
+                          </button>
+                        </form>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </section>
+    </main>
+  </div>
+</div>

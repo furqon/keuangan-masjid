@@ -1,0 +1,176 @@
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar', {
+      title: 'Transaksi',
+      subtitle: 'Cari, filter, beri kategori, dan unduh data transaksi.'
+    }) %>
+
+    <main class="page" id="main">
+      <form class="filter-card" method="get" action="/transaksi" role="search">
+        <div class="filter-grid">
+          <div class="field field-search">
+            <label for="q">Cari transaksi</label>
+            <div class="input-with-icon">
+              <%- include('../partials/icons', { name: 'search' }) %>
+              <input type="search" id="q" name="q" value="<%= filters.q %>" placeholder="Deskripsi, keterangan, referensi…" maxlength="120">
+            </div>
+          </div>
+          <div class="field">
+            <label for="source">Sumber</label>
+            <select id="source" name="source" class="select">
+              <option value="">Semua sumber</option>
+              <% Object.values(sources).forEach(function (source) { %>
+                <option value="<%= source.key %>" <%= filters.source === source.key ? 'selected' : '' %>><%= source.short %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="field">
+            <label for="kategori">Kategori</label>
+            <select id="kategori" name="kategori" class="select">
+              <option value="">Semua kategori</option>
+              <% categories.forEach(function (category) { %>
+                <option value="<%= category.id %>" <%= filters.categoryId === category.id ? 'selected' : '' %>><%= category.name %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dari">Dari tanggal</label>
+            <input type="date" id="dari" name="dari" value="<%= filters.dateFrom %>">
+          </div>
+          <div class="field">
+            <label for="sampai">Sampai tanggal</label>
+            <input type="date" id="sampai" name="sampai" value="<%= filters.dateTo %>">
+          </div>
+          <div class="field">
+            <label for="nominal_min">Nominal min (Rp)</label>
+            <input type="number" id="nominal_min" name="nominal_min" min="0" step="1000" inputmode="numeric" value="<%= filters.amountMin === null ? '' : filters.amountMin %>" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="nominal_max">Nominal max (Rp)</label>
+            <input type="number" id="nominal_max" name="nominal_max" min="0" step="1000" inputmode="numeric" value="<%= filters.amountMax === null ? '' : filters.amountMax %>" placeholder="Tanpa batas">
+          </div>
+          <label class="check-field">
+            <input type="checkbox" name="tanpa_kategori" value="1" <%= filters.untagged ? 'checked' : '' %>>
+            <span>Hanya tanpa kategori</span>
+          </label>
+        </div>
+        <div class="filter-actions">
+          <a class="btn btn-ghost" href="/transaksi">Reset</a>
+          <button type="submit" class="btn btn-primary">
+            <%- include('../partials/icons', { name: 'search' }) %>
+            Terapkan filter
+          </button>
+        </div>
+      </form>
+
+      <div class="summary-bar">
+        <div class="summary-cluster">
+          <div class="summary-item">
+            <span>Hasil</span>
+            <strong><%= num(summary.count) %></strong>
+            <small>transaksi</small>
+          </div>
+          <div class="summary-item in">
+            <span>Pemasukan</span>
+            <strong><%= rp(summary.income) %></strong>
+          </div>
+          <div class="summary-item out">
+            <span>Pengeluaran</span>
+            <strong><%= rp(summary.expense) %></strong>
+          </div>
+          <div class="summary-item">
+            <span>Selisih</span>
+            <strong class="<%= summary.net < 0 ? 'out' : 'in' %>"><%= rp(summary.net) %></strong>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <a class="btn btn-sm btn-secondary" href="/transaksi<%= searchQuery({ unduh: 'xlsx' }) %>">
+            <%- include('../partials/icons', { name: 'download' }) %>
+            Excel
+          </a>
+          <a class="btn btn-sm btn-ghost" href="/transaksi<%= searchQuery({ unduh: 'csv' }) %>">CSV</a>
+        </div>
+      </div>
+
+      <section class="card">
+        <% if (rows.length === 0) { %>
+          <div class="empty-state">
+            <span class="empty-icon"><%- include('../partials/icons', { name: 'search' }) %></span>
+            <h3>Tidak ada transaksi</h3>
+            <p>Belum ada transaksi yang cocok dengan filter. Coba ubah kata kunci atau rentang tanggal.</p>
+            <% if (canEdit) { %><a class="btn btn-primary" href="/upload">Upload data</a><% } %>
+          </div>
+        <% } else { %>
+          <div class="table-wrap">
+            <table class="data-table tx-table">
+              <thead>
+                <tr>
+                  <th scope="col">Tanggal</th>
+                  <th scope="col">Deskripsi</th>
+                  <th scope="col">Sumber</th>
+                  <th scope="col">Kategori</th>
+                  <th scope="col" class="num">Nominal</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% rows.forEach(function (row) { %>
+                  <tr class="tx-row">
+                    <td class="date-cell">
+                      <strong><%= fmtDate(row.tx_date) %></strong>
+                      <% if (row.tx_time) { %><small><%= row.tx_time %></small><% } %>
+                    </td>
+                    <td class="desc-cell">
+                      <span class="desc-text"><%= row.description %></span>
+                      <span class="desc-meta">
+                        <% if (row.counterparty) { %><span><%= row.counterparty %></span><% } %>
+                        <% if (row.external_ref) { %><span class="ref">Ref. <%= row.external_ref %></span><% } %>
+                      </span>
+                    </td>
+                    <td><span class="badge source-<%= row.source %>"><%= sources[row.source] ? sources[row.source].short : row.source %></span></td>
+                    <td class="category-cell">
+                      <% if (canEdit) { %>
+                        <form method="post" action="/transaksi/<%= row.id %>/kategori" class="tag-form" data-autosubmit>
+                          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                          <input type="hidden" name="_back" value="<%= currentUrl %>">
+                          <label class="sr-only" for="category-<%= row.id %>">Kategori transaksi</label>
+                          <select id="category-<%= row.id %>" name="category_id" class="select select-sm">
+                            <option value="">Tanpa kategori</option>
+                            <% categories.forEach(function (category) { %>
+                              <option value="<%= category.id %>" <%= row.category_id === category.id ? 'selected' : '' %>><%= category.name %></option>
+                            <% }); %>
+                          </select>
+                          <noscript><button type="submit" class="btn btn-sm btn-secondary">Simpan</button></noscript>
+                        </form>
+                      <% } else if (row.category_name) { %>
+                        <span class="tag"><%= row.category_name %></span>
+                      <% } else { %>
+                        <span class="muted small">Tanpa kategori</span>
+                      <% } %>
+                    </td>
+                    <td class="num amount-cell <%= row.amount < 0 ? 'out' : 'in' %>"><%= rp(row.amount, { sign: true }) %></td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+          <% if (totalPages > 1) { %>
+            <nav class="pagination" aria-label="Navigasi halaman transaksi">
+              <% if (page > 1) { %>
+                <a class="btn btn-sm btn-secondary" href="/transaksi<%= searchQuery({ halaman: page - 1 }) %>">← Sebelumnya</a>
+              <% } else { %>
+                <span class="btn btn-sm btn-secondary is-disabled" aria-disabled="true">← Sebelumnya</span>
+              <% } %>
+              <span class="page-indicator">Halaman <strong><%= page %></strong> dari <strong><%= totalPages %></strong></span>
+              <% if (page < totalPages) { %>
+                <a class="btn btn-sm btn-secondary" href="/transaksi<%= searchQuery({ halaman: page + 1 }) %>">Berikutnya →</a>
+              <% } else { %>
+                <span class="btn btn-sm btn-secondary is-disabled" aria-disabled="true">Berikutnya →</span>
+              <% } %>
+            </nav>
+          <% } %>
+        <% } %>
+      </section>
+    </main>
+  </div>
+</div>

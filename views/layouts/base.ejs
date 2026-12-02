@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <%- include('../partials/head') %>
+</head>
+<body class="<%= bodyClass || '' %>">
+  <a class="skip-link" href="#main">Lewati ke konten</a>
+  <div id="toast-region" class="toast-region" aria-live="polite">
+    <% if (flash) { %>
+      <div class="toast toast-<%= flash.type %>" data-autodismiss>
+        <span class="toast-message"><%= flash.message %></span>
+        <button type="button" class="toast-close" data-dismiss aria-label="Tutup">&times;</button>
+      </div>
+    <% } %>
+  </div>
+  <%- body %>
+  <script src="/js/app.js" defer></script>
+</body>
+</html>

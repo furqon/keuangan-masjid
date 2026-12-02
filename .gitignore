@@ -155,3 +155,14 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+docs/Agustus-9360000200431079057-MASJID AL HUDA DM3.xlsx
+docs/Mutasi_Rekening_7267320742.xls
+docs/Cash_202609.xlsx
+# Local runtime data and scratch files
+data/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+tmp_*.js

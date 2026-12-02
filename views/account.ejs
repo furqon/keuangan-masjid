@@ -1,0 +1,61 @@
+<div class="app-shell">
+  <%- include('partials/sidebar') %>
+  <div class="app-main">
+    <%- include('partials/topbar', {
+      title: 'Akun Saya',
+      subtitle: 'Informasi akun dan pengaturan password.'
+    }) %>
+
+    <main class="page" id="main">
+      <div class="split-layout">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Profil</h2>
+              <p>Detail akun yang sedang digunakan.</p>
+            </div>
+          </div>
+          <div class="profile-hero">
+            <span class="avatar xl"><%= initials(user.name) %></span>
+            <div>
+              <strong><%= user.name %></strong>
+              <small>@<%= user.username %></small>
+            </div>
+            <span class="badge role-<%= user.role %>"><%= roleLabels[user.role] %></span>
+          </div>
+          <dl class="info-list info-single">
+            <div><dt>Bergabung</dt><dd><%= fmtDate(user.created_at) %></dd></div>
+          </dl>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Ganti Password</h2>
+              <p>Gunakan password minimal 8 karakter.</p>
+            </div>
+          </div>
+          <form method="post" action="/akun/password" class="form-stack" autocomplete="off">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="field">
+              <label for="current_password">Password saat ini</label>
+              <input type="password" id="current_password" name="current_password" required autocomplete="current-password" maxlength="72">
+            </div>
+            <div class="field">
+              <label for="new_password">Password baru</label>
+              <input type="password" id="new_password" name="new_password" required minlength="8" maxlength="72" autocomplete="new-password">
+            </div>
+            <div class="field">
+              <label for="confirm_password">Konfirmasi password baru</label>
+              <input type="password" id="confirm_password" name="confirm_password" required minlength="8" maxlength="72" autocomplete="new-password">
+            </div>
+            <button type="submit" class="btn btn-primary">
+              <%- include('partials/icons', { name: 'lock' }) %>
+              Perbarui password
+            </button>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>

@@ -1,0 +1,111 @@
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar', {
+      title: 'Pengguna',
+      subtitle: 'Kelola akses admin, editor, dan pengguna sesuai perannya.'
+    }) %>
+
+    <main class="page" id="main">
+      <div class="split-layout">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Tambah pengguna</h2>
+              <p>Akun baru harus mengganti password setelah pertama kali masuk.</p>
+            </div>
+          </div>
+          <form method="post" action="/pengguna" class="form-stack" autocomplete="off">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="field">
+              <label for="username">Username</label>
+              <input type="text" id="username" name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}" placeholder="bendahara">
+            </div>
+            <div class="field">
+              <label for="name">Nama lengkap</label>
+              <input type="text" id="name" name="name" required minlength="2" maxlength="80" placeholder="Nama pengurus">
+            </div>
+            <div class="field">
+              <label for="password">Password awal</label>
+              <input type="password" id="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password">
+              <small class="hint">Minimal 8 karakter.</small>
+            </div>
+            <div class="field">
+              <label for="role">Peran</label>
+              <select id="role" name="role" class="select">
+                <option value="user">Pengguna — lihat laporan &amp; transaksi</option>
+                <option value="editor">Editor — upload data &amp; kelola kategori</option>
+                <option value="admin">Administrator — akses penuh</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">
+              <%- include('../partials/icons', { name: 'plus' }) %>
+              Tambah pengguna
+            </button>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Daftar pengguna</h2>
+              <p><%= users.length %> akun terdaftar.</p>
+            </div>
+          </div>
+          <ul class="user-list">
+            <% users.forEach(function (item) { %>
+              <li class="user-row">
+                <details class="user-details">
+                  <summary class="user-summary">
+                    <span class="avatar"><%= initials(item.name) %></span>
+                    <span class="user-meta">
+                      <strong><%= item.name %> <%= item.id === user.id ? '(Anda)' : '' %></strong>
+                      <small>@<%= item.username %> · <%= item.upload_count %> upload</small>
+                    </span>
+                    <span class="badge role-<%= item.role %>"><%= roleLabels[item.role] %></span>
+                    <span class="icon-button" aria-hidden="true"><%- include('../partials/icons', { name: 'chevron' }) %></span>
+                  </summary>
+                  <div class="user-editor">
+                    <form method="post" action="/pengguna/<%= item.id %>/ubah" class="inline-edit wide">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <div class="field">
+                        <label for="name-<%= item.id %>">Nama</label>
+                        <input type="text" id="name-<%= item.id %>" name="name" value="<%= item.name %>" required maxlength="80">
+                      </div>
+                      <div class="field">
+                        <label for="role-<%= item.id %>">Peran</label>
+                        <select id="role-<%= item.id %>" name="role" class="select">
+                          <% ['user', 'editor', 'admin'].forEach(function (role) { %>
+                            <option value="<%= role %>" <%= item.role === role ? 'selected' : '' %>><%= roleLabels[role] %></option>
+                          <% }); %>
+                        </select>
+                      </div>
+                      <button type="submit" class="btn btn-sm btn-primary">Simpan</button>
+                    </form>
+                    <form method="post" action="/pengguna/<%= item.id %>/password" class="inline-edit wide" autocomplete="off">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <div class="field grow">
+                        <label for="password-<%= item.id %>">Password baru</label>
+                        <input type="password" id="password-<%= item.id %>" name="password" required minlength="8" maxlength="72" autocomplete="new-password">
+                      </div>
+                      <button type="submit" class="btn btn-sm btn-secondary">Reset password</button>
+                    </form>
+                    <% if (item.id !== user.id) { %>
+                      <form method="post" action="/pengguna/<%= item.id %>/hapus" data-confirm="Hapus pengguna &quot;<%= item.name %>&quot;?">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="btn btn-sm btn-danger-ghost">
+                          <%- include('../partials/icons', { name: 'trash' }) %>
+                          Hapus pengguna
+                        </button>
+                      </form>
+                    <% } %>
+                  </div>
+                </details>
+              </li>
+            <% }); %>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>

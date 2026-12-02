@@ -1,0 +1,45 @@
+<div class="auth-layout">
+  <section class="auth-brand" aria-hidden="true">
+    <div class="auth-brand-inner">
+      <span class="brand-mark large">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 20V9.5c0-1 .5-1.9 1.4-2.4L12 3l7.6 4.1c.9.5 1.4 1.4 1.4 2.4V20"/><path d="M9 20v-6a3 3 0 0 1 6 0v6"/><path d="M3 20h18"/></svg>
+      </span>
+      <h1><%= masjidName %></h1>
+      <p>Pembukuan masjid yang rapi: mutasi BSI, QRIS BRImo, dan kas tunai dalam satu laporan bulanan yang mudah dibaca.</p>
+      <ul class="auth-points">
+        <li><%- include('partials/icons', { name: 'check' }) %> Import otomatis tanpa duplikat</li>
+        <li><%- include('partials/icons', { name: 'check' }) %> Kategori bertingkat &amp; rekap bulanan</li>
+        <li><%- include('partials/icons', { name: 'check' }) %> Hak akses admin, editor, dan pengguna</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-card" id="main">
+      <span class="auth-eyebrow"><%= masjidName %></span>
+      <div class="auth-head">
+        <h2>Selamat datang</h2>
+        <p>Masuk untuk melihat laporan keuangan.</p>
+      </div>
+      <% if (error) { %>
+        <div class="alert alert-danger" role="alert"><%= error %></div>
+      <% } %>
+      <form method="post" action="/login" class="form-stack" autocomplete="on">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" value="<%= username %>" required autofocus autocomplete="username" maxlength="32">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required autocomplete="current-password" maxlength="72">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">
+          <%- include('partials/icons', { name: 'lock' }) %>
+          Masuk
+        </button>
+      </form>
+      <p class="auth-foot">Lupa password? Hubungi administrator masjid.</p>
+    </div>
+  </section>
+</div>
