@@ -3,17 +3,21 @@
 Aplikasi web sederhana untuk mencatat dan melaporkan keuangan masjid: mutasi
 rekening BSI, penerimaan QRIS BRImo, dan kas tunai dalam satu pembukuan.
 
-![Laporan bulanan](docs/screenshot-laporan.png)
+![Laporan keuangan dan rekap kategori](docs/screenshot-laporan.png)
+
+*Rekap per kategori di atas rekap bulanan, dengan filter bulan dan unduhan Excel.*
 
 ## Fitur
 
-- **Laporan** tahunan: rekap bulanan (agregat) dengan saldo kumulatif, rincian
-  kategori bertingkat per bulan, rekap kategori hirarki, transaksi tanpa kategori,
-  serta unduhan Excel.
+- **Laporan** tahunan: ringkasan pemasukan, pengeluaran, dan saldo; rekap
+  kategori bertingkat dengan filter bulan di atas rekap bulanan; rincian
+  kategori per bulan; transaksi tanpa kategori; unduhan Excel per tahun
+  maupun per bulan.
 - **Transaksi**: pencarian global, panel filter (periode, sumber, kategori,
   nominal, catatan) dengan tombol Terapkan, chip filter aktif yang bisa dihapus
   satu per satu, kategori bertingkat maupun "tanpa kategori", penandaan
-  kategori serta catatan bebas langsung dari tabel; ekspor Excel/CSV.
+  kategori serta catatan bebas langsung dari tabel tanpa memuat ulang halaman
+  sehingga baris dan posisi gulir tetap; ekspor Excel/CSV.
 - **Upload** tiga sumber dengan tab terpisah: mutasi BSI (.xls/.xlsx), laporan
   QRIS BRImo (.xlsx), dan kas tunai (Excel per bulan). Duplikat otomatis dilewati
   sehingga upload ulang aman, template tersedia, dan riwayat unggahan bisa
