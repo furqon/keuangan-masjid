@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const session = require('express-session');
@@ -25,6 +26,18 @@ const uploadRoutes = require('./routes/uploads');
 const categoryRoutes = require('./routes/categories');
 const userRoutes = require('./routes/users');
 const settingsRoutes = require('./routes/settings');
+
+function assetVersion(rootDir) {
+  return ['public/css/app.css', 'public/js/app.js']
+    .map((asset) => {
+      try {
+        return Math.floor(fs.statSync(path.join(rootDir, asset)).mtimeMs).toString(36);
+      } catch {
+        return '0';
+      }
+    })
+    .join('.');
+}
 
 function createApp({ db, config }) {
   const app = express();
@@ -147,6 +160,7 @@ function createApp({ db, config }) {
     });
   });
 
+  app.locals.assetVersion = assetVersion(config.rootDir);
   app.locals.appName = 'Keuangan Masjid';
   app.locals.store = sessionStore;
   return app;
