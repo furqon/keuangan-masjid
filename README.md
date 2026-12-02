@@ -1,0 +1,91 @@
+# Keuangan Masjid
+
+Aplikasi web sederhana untuk mencatat dan melaporkan keuangan masjid: mutasi
+rekening BSI, penerimaan QRIS BRImo, dan kas tunai dalam satu pembukuan.
+
+![Laporan bulanan](docs/screenshot-laporan.png)
+
+## Fitur
+
+- **Laporan** tahunan: rekap bulanan (agregat) dengan saldo kumulatif, rincian
+  kategori bertingkat per bulan, rekap kategori hirarki, transaksi tanpa kategori,
+  serta unduhan Excel.
+- **Transaksi**: pencarian deskripsi/referensi, filter sumber, kategori (termasuk
+  subkategori), rentang tanggal, rentang nominal, dan status "tanpa kategori";
+  penandaan kategori langsung dari tabel; ekspor Excel/CSV.
+- **Upload** tiga sumber dengan tab terpisah: mutasi BSI (.xls/.xlsx), laporan
+  QRIS BRImo (.xlsx), dan kas tunai (Excel per bulan). Duplikat otomatis dilewati
+  sehingga upload ulang aman, template tersedia, dan riwayat unggahan bisa
+  dibatalkan oleh admin.
+- **Kategori** bertingkat dengan pemisah `-` (mis. `Pengeluaran-Operasional-Listrik`)
+  yang otomatis ditampilkan sebagai pohon.
+- **Pengguna & peran**: admin (semua), editor (upload, kategori, penandaan),
+  user (hanya melihat). Ganti password sendiri di halaman **Akun Saya**.
+- **Pengaturan**: nama masjid, statistik data, dan pemantauan keamanan dasar
+  (helmet CSP, CSRF token, rate limit login, hash bcrypt).
+
+## Menjalankan
+
+```powershell
+npm install
+Copy-Item .env.example .env      # isi SESSION_SECRET & ADMIN_PASSWORD
+npm run seed                     # opsional: data demo dari file di docs/
+npm start                        # http://localhost:3457
+```
+
+Buka `http://localhost:3457`, masuk dengan akun `ADMIN_USERNAME` / `ADMIN_PASSWORD`
+dari `.env`. Akun admin hanya dibuat saat tabel pengguna masih kosong.
+
+Perintah lain:
+
+| Perintah | Keterangan |
+| --- | --- |
+| `npm run dev` | Jalankan dengan `--watch` (restart otomatis) |
+| `npm run seed` | Impor file contoh di `docs/` + kategori contoh |
+| `npm run seed -- --reset` | Hapus transaksi & riwayat upload lalu impor ulang |
+| `npm test` | Uji otomatis (`node:test`) |
+
+## Konfigurasi (`.env`)
+
+| Variabel | Default | Keterangan |
+| --- | --- | --- |
+| `PORT` | `3457` | Port HTTP |
+| `HOST` | `0.0.0.0` | Alamat bind |
+| `SESSION_SECRET` | — | Wajib; gunakan string acak panjang |
+| `SESSION_MAX_AGE_HOURS` | `12` | Umur sesi login |
+| `TRUST_PROXY` | `false` | `true` bila di belakang reverse proxy |
+| `DATABASE_PATH` | `./data/keuangan.db` | Lokasi database SQLite |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | `admin` / — | Akun admin awal |
+| `UPLOAD_MAX_MB` | `10` | Batas ukuran file upload |
+
+## Format data yang diimpor
+
+- **BSI**: file mutasi rekening (.xls berupa tabel HTML atau .xlsx). Kolom Debet
+  menjadi pengeluaran, Kredit menjadi pemasukan. Duplikat dikenali dari nomor
+  referensi + tanggal + jam + nominal.
+- **QRIS BRImo**: laporan transaksi merchant .xlsx; hanya baris dengan status
+  `Sales Success` yang masuk, nomor referensi jadi kunci unik.
+- **Kas tunai**: Excel dengan kolom bulan (`YYYY-MM`), keterangan, pemasukan,
+  pengeluaran. Fingerprint baris dipakai sebagai kunci deduplikasi.
+
+Template Excel untuk tiap sumber bisa diunduh dari halaman **Upload**.
+
+## Struktur
+
+```
+src/config.js        memuat & memvalidasi .env
+src/db.js            skema SQLite, seed admin & pengaturan
+src/app.js           express, helmet/CSP, session, router
+src/routes/          halaman: auth, laporan, transaksi, upload, kategori, pengguna, pengaturan
+src/services/        importer, laporan, transaksi, ekspor & template
+src/middleware/      auth, csrf, flash, rate limit login
+views/               template EJS (layout + partial)
+public/              app.css, app.js, favicon
+test/                uji node:test
+```
+
+Panduan kontribusi & aturan commit ada di [AGENTS.md](AGENTS.md).
+
+## Lisensi
+
+MIT.
