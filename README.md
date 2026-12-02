@@ -44,6 +44,25 @@ npm start                        # http://localhost:3457
 Buka `http://localhost:3457`, masuk dengan akun `ADMIN_USERNAME` / `ADMIN_PASSWORD`
 dari `.env`. Akun admin hanya dibuat saat tabel pengguna masih kosong.
 
+### Menjalankan dengan PM2
+
+```powershell
+npm install -g pm2
+pm2 start ecosystem.config.js
+pm2 save
+pm2 startup # jalankan perintah yang ditampilkan
+pm2 logs keuangan-masjid
+```
+
+Setelah memperbarui kode, jalankan `pm2 reload keuangan-masjid`. Mode
+`production` memakai cookie sesi khusus HTTPS, jadi gunakan hanya bila aplikasi
+sudah dilayani lewat HTTPS:
+
+```powershell
+pm2 start ecosystem.config.js --env production
+```
+
+
 Perintah lain:
 
 | Perintah | Keterangan |
@@ -81,6 +100,7 @@ Template Excel untuk tiap sumber bisa diunduh dari halaman **Upload**.
 ## Struktur
 
 ```
+ecosystem.config.js konfigurasi proses PM2
 src/config.js        memuat & memvalidasi .env
 src/db.js            skema SQLite, seed admin & pengaturan
 src/app.js           express, helmet/CSP, session, router
