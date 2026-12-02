@@ -11,6 +11,11 @@ const { formatDate } = require('../utils/dates');
 const { formatRupiah } = require('../utils/money');
 const { SOURCES } = require('../services/importers');
 
+function isInlineRequest(req) {
+  return req.get('x-requested-with') === 'XMLHttpRequest' ||
+    String(req.get('accept') || '').includes('application/json');
+}
+
 function searchQuery(filters, extra = {}) {
   const params = new URLSearchParams();
   if (filters.q) params.set('q', filters.q);
@@ -137,14 +142,18 @@ function transactionRoutes({ db }) {
     const notes = String(req.body.notes || '').trim().slice(0, 500);
     const tx = id ? db.prepare('SELECT id FROM transactions WHERE id = ?').get(id) : null;
 
-    if (!tx) {
-      setFlash(req, 'danger', 'Transaksi tidak ditemukan.');
-      return res.redirect(backTo(req, '/transaksi'));
-    }
-
-    db.prepare('UPDATE transactions SET notes = ? WHERE id = ?').run(notes, id);
-    setFlash(req, 'success', notes ? 'Catatan transaksi disimpan.' : 'Catatan transaksi dihapus.');
+  if (!tx) {
+    const message = 'Transaksi tidak ditemukan.';
+    if (isInlineRequest(req)) return res.status(404).json({ ok: false, message });
+    setFlash(req, 'danger', message);
     return res.redirect(backTo(req, '/transaksi'));
+  }
+
+  db.prepare('UPDATE transactions SET notes = ? WHERE id = ?').run(notes, id);
+  const message = notes ? 'Catatan transaksi disimpan.' : 'Catatan transaksi dihapus.';
+  if (isInlineRequest(req)) return res.json({ ok: true, message, notes });
+  setFlash(req, 'success', message);
+  return res.redirect(backTo(req, '/transaksi'));
   });
 
   router.post('/transaksi/:id/kategori', requireEditor, (req, res) => {
@@ -152,18 +161,27 @@ function transactionRoutes({ db }) {
     const categoryId = req.body.category_id ? intOrNull(req.body.category_id) : null;
     const tx = id ? db.prepare('SELECT id FROM transactions WHERE id = ?').get(id) : null;
 
-    if (!tx) {
-      setFlash(req, 'danger', 'Transaksi tidak ditemukan.');
-      return res.redirect(backTo(req, '/transaksi'));
-    }
-    if (categoryId !== null && !categoryById(db, categoryId)) {
-      setFlash(req, 'danger', 'Kategori tidak ditemukan.');
-      return res.redirect(backTo(req, '/transaksi'));
-    }
-
-    db.prepare('UPDATE transactions SET category_id = ? WHERE id = ?').run(categoryId, id);
-    setFlash(req, 'success', 'Kategori transaksi diperbarui.');
+  if (!tx) {
+    const message = 'Transaksi tidak ditemukan.';
+    if (isInlineRequest(req)) return res.status(404).json({ ok: false, message });
+    setFlash(req, 'danger', message);
     return res.redirect(backTo(req, '/transaksi'));
+  }
+  const category = categoryId !== null ? categoryById(db, categoryId) : null;
+  if (categoryId !== null && !category) {
+    const message = 'Kategori tidak ditemukan.';
+    if (isInlineRequest(req)) return res.status(422).json({ ok: false, message });
+    setFlash(req, 'danger', message);
+    return res.redirect(backTo(req, '/transaksi'));
+  }
+
+  db.prepare('UPDATE transactions SET category_id = ? WHERE id = ?').run(categoryId, id);
+  const message = 'Kategori transaksi diperbarui.';
+  if (isInlineRequest(req)) {
+    return res.json({ ok: true, message, categoryId, categoryName: category ? category.name : '' });
+  }
+  setFlash(req, 'success', message);
+  return res.redirect(backTo(req, '/transaksi'));
   });
 
   return router;

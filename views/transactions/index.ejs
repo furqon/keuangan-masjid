@@ -116,7 +116,7 @@
               </thead>
               <tbody>
                 <% rows.forEach(function (row) { %>
-                  <tr class="tx-row">
+                  <tr class="tx-row" id="tx-<%= row.id %>">
                     <td class="date-cell">
                       <strong><%= fmtDate(row.tx_date) %></strong>
                       <% if (row.tx_time) { %><small><%= row.tx_time %></small><% } %>
@@ -131,7 +131,7 @@
                     <td><span class="badge source-<%= row.source %>"><%= sources[row.source] ? sources[row.source].short : row.source %></span></td>
                     <td class="category-cell">
                       <% if (canEdit) { %>
-                        <form method="post" action="/transaksi/<%= row.id %>/kategori" class="tag-form" data-autosubmit>
+                        <form method="post" action="/transaksi/<%= row.id %>/kategori" class="tag-form" data-autosubmit data-inline-save>
                           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                           <input type="hidden" name="_back" value="<%= currentUrl %>">
                           <label class="sr-only" for="category-<%= row.id %>">Kategori transaksi</label>
@@ -152,7 +152,7 @@
                     <td class="num amount-cell <%= row.amount < 0 ? 'out' : 'in' %>"><%= rp(row.amount, { sign: true }) %></td>
                     <td class="note-cell">
                       <% if (canEdit) { %>
-                        <form method="post" action="/transaksi/<%= row.id %>/catatan" class="note-form" data-note-form>
+                        <form method="post" action="/transaksi/<%= row.id %>/catatan" class="note-form" data-note-form data-inline-save>
                           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                           <input type="hidden" name="_back" value="<%= currentUrl %>">
                           <label class="sr-only" for="note-<%= row.id %>">Catatan transaksi</label>

@@ -13,10 +13,36 @@
     window.setTimeout(() => toast.remove(), 180);
   }
 
-  document.querySelectorAll('[data-autodismiss]').forEach((toast) => {
+  function armToast(toast) {
     const timer = window.setTimeout(() => dismissToast(toast), 6500);
     toast.addEventListener('mouseenter', () => window.clearTimeout(timer));
-  });
+  }
+
+  function showToast(message, type = 'success') {
+    const region = document.getElementById('toast-region');
+    if (!region) return;
+    region.querySelectorAll('.toast').forEach(dismissToast);
+    const toast = document.createElement('div');
+    toast.className = 'toast toast-' + type;
+    toast.setAttribute('data-autodismiss', '');
+
+    const text = document.createElement('span');
+    text.className = 'toast-message';
+    text.textContent = message;
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'toast-close';
+    close.setAttribute('data-dismiss', '');
+    close.setAttribute('aria-label', 'Tutup');
+    close.textContent = '\u00d7';
+
+    toast.append(text, close);
+    region.append(toast);
+    armToast(toast);
+  }
+
+  document.querySelectorAll('[data-autodismiss]').forEach(armToast);
 
   document.addEventListener('click', (event) => {
     const closeButton = event.target.closest('[data-dismiss]');
@@ -271,15 +297,95 @@
     }
   }
 
+  /* ---------------------------------------------------- inline row edits */
+  function syncCategorySelect(select) {
+    select.classList.toggle('is-untagged', select.value === '');
+  }
+
+  document.querySelectorAll('form[data-inline-save]').forEach((form) => {
+    const categorySelect = form.querySelector('select[name="category_id"]');
+    const noteInput = form.querySelector('.note-input');
+    let savedCategory = categorySelect ? categorySelect.value : '';
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (form.dataset.saving === '1') return;
+
+      const restoreFocus = form.contains(document.activeElement) ? document.activeElement : null;
+      const scrollY = window.scrollY;
+      const body = new URLSearchParams(new FormData(form));
+      const controls = form.querySelectorAll('select, input:not([type="hidden"]), button');
+
+      form.dataset.saving = '1';
+      form.setAttribute('aria-busy', 'true');
+      controls.forEach((control) => { control.disabled = true; });
+
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body,
+        });
+
+        if (response.redirected) {
+          throw new Error('Sesi Anda berakhir. Muat ulang halaman lalu coba lagi.');
+        }
+
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          throw new Error('Perubahan gagal disimpan. Coba lagi.');
+        }
+
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          throw new Error(payload.message || 'Perubahan gagal disimpan. Coba lagi.');
+        }
+
+        if (categorySelect) {
+          savedCategory = payload.categoryId === null || payload.categoryId === undefined
+            ? ''
+            : String(payload.categoryId);
+          categorySelect.value = savedCategory;
+          syncCategorySelect(categorySelect);
+        } else if (noteInput) {
+          noteInput.value = payload.notes || '';
+          noteInput.defaultValue = payload.notes || '';
+        }
+        showToast(payload.message);
+      } catch (error) {
+        if (categorySelect) {
+          categorySelect.value = savedCategory;
+          syncCategorySelect(categorySelect);
+        } else if (noteInput) {
+          noteInput.value = noteInput.defaultValue;
+        }
+        const message = error && error.name === 'TypeError'
+          ? 'Tidak dapat menyimpan. Periksa koneksi lalu coba lagi.'
+          : (error && error.message ? error.message : 'Perubahan gagal disimpan.');
+        showToast(message, 'danger');
+      } finally {
+        controls.forEach((control) => { control.disabled = false; });
+        delete form.dataset.saving;
+        form.removeAttribute('aria-busy');
+        if (restoreFocus && typeof restoreFocus.focus === 'function') {
+          restoreFocus.focus({ preventScroll: true });
+        }
+        window.scrollTo({ top: scrollY, left: 0, behavior: 'auto' });
+      }
+    });
+  });
+
   /* ----------------------------------------------------- inline notes save */
   document.querySelectorAll('form[data-note-form]').forEach((form) => {
     const input = form.querySelector('.note-input');
     if (!input) return;
-    let submitted = false;
 
     const saveIfChanged = () => {
-      if (submitted || input.value === input.defaultValue) return;
-      submitted = true;
+      if (input.value === input.defaultValue) return;
       if (typeof form.requestSubmit === 'function') form.requestSubmit();
       else form.submit();
     };
