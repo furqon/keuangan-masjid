@@ -70,6 +70,7 @@ Perintah lain:
 | `npm run dev` | Jalankan dengan `--watch` (restart otomatis) |
 | `npm run seed` | Impor file contoh di `docs/` + kategori contoh |
 | `npm run seed -- --reset` | Hapus transaksi & riwayat upload lalu impor ulang |
+| `npm run recalculate` | Hitung ulang total per sumber dari transaksi yang tersimpan |
 | `npm test` | Uji otomatis (`node:test`) |
 
 ## Konfigurasi (`.env`)

@@ -8,6 +8,7 @@ const {
   listTransactions,
   allFilteredTransactions,
   updateFilteredCategory,
+  sourceTotals,
 } = require('../src/services/transactions');
 const { exportTransactions } = require('../src/services/files');
 
@@ -67,6 +68,23 @@ test('summary reports a running balance for each source', () => {
     assert.equal(qrisOnly.summary.net_qris, 120000);
     assert.equal(qrisOnly.summary.net_bsi, 0);
     assert.equal(qrisOnly.summary.net_cash, 0);
+  } finally {
+    db.close();
+  }
+});
+
+test('source totals recalculate existing transactions grouped by source', () => {
+  const { db } = openDatabase(config);
+  try {
+    seedTransaction(db, { source: 'bsi', tx_date: '2026-11-01', description: 'Infaq', amount: 500000, dedupe_key: 'bsi-total-1' });
+    seedTransaction(db, { source: 'bsi', tx_date: '2026-11-02', description: 'Listrik', amount: -100000, dedupe_key: 'bsi-total-2' });
+    seedTransaction(db, { source: 'qris', tx_date: '2026-11-03', description: 'QRIS', amount: 120000, dedupe_key: 'qris-total-1' });
+
+    const totals = sourceTotals(db);
+    const bySource = Object.fromEntries(totals.map((item) => [item.source, item]));
+    assert.deepEqual(bySource.bsi, { source: 'bsi', count: 2, income: 500000, expense: 100000, net: 400000 });
+    assert.deepEqual(bySource.qris, { source: 'qris', count: 1, income: 120000, expense: 0, net: 120000 });
+    assert.deepEqual(bySource.cash, { source: 'cash', count: 0, income: 0, expense: 0, net: 0 });
   } finally {
     db.close();
   }

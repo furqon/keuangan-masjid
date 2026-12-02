@@ -148,6 +148,26 @@ function updateFilteredCategory(db, filters, categoryId) {
   return result.changes;
 }
 
+function sourceTotals(db) {
+  const rows = db.prepare(`
+    SELECT source,
+      COUNT(*) AS count,
+      COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS income,
+      COALESCE(SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END), 0) AS expense,
+      COALESCE(SUM(amount), 0) AS net
+    FROM transactions
+    GROUP BY source
+  `).all();
+  const bySource = new Map(rows.map((row) => [row.source, row]));
+  return ['bsi', 'qris', 'cash'].map((source) => bySource.get(source) || {
+    source,
+    count: 0,
+    income: 0,
+    expense: 0,
+    net: 0,
+  });
+}
+
 function sourceCounts(db) {
   const rows = db.prepare('SELECT source, COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total FROM transactions GROUP BY source').all();
   const result = { bsi: { count: 0, total: 0 }, qris: { count: 0, total: 0 }, cash: { count: 0, total: 0 } };
@@ -163,6 +183,7 @@ module.exports = {
   categoryOptions,
   categoryById,
   sourceCounts,
+  sourceTotals,
   buildWhere,
   updateFilteredCategory,
 };
