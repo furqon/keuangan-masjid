@@ -47,6 +47,29 @@ test('normalizeFilters maps the untagged option and note search', () => {
   assert.equal(normalizeFilters({ catatan: '  listrik  ' }).notes, 'listrik');
 });
 
+test('summary reports a running balance for each source', () => {
+  const { db } = openDatabase(config);
+  try {
+    seedTransaction(db, { source: 'bsi', tx_date: '2026-11-01', description: 'Infaq transfer', amount: 750000, dedupe_key: 'bsi-1' });
+    seedTransaction(db, { source: 'bsi', tx_date: '2026-11-02', description: 'Bayar listrik', amount: -250000, dedupe_key: 'bsi-2' });
+    seedTransaction(db, { source: 'qris', tx_date: '2026-11-03', description: 'Infaq QRIS', amount: 120000, dedupe_key: 'qris-1' });
+    seedTransaction(db, { source: 'cash', tx_date: '2026-11-04', description: 'Kotak amal', amount: 90000, dedupe_key: 'cash-1' });
+    seedTransaction(db, { source: 'cash', tx_date: '2026-11-05', description: 'Beli sapu', amount: -40000, dedupe_key: 'cash-2' });
+
+    const all = listTransactions(db, normalizeFilters({}));
+    assert.equal(all.summary.net_bsi, 500000);
+    assert.equal(all.summary.net_qris, 120000);
+    assert.equal(all.summary.net_cash, 50000);
+    assert.equal(all.summary.net_bsi + all.summary.net_qris + all.summary.net_cash, all.summary.net);
+
+    const qrisOnly = listTransactions(db, normalizeFilters({ source: 'qris' }));
+    assert.equal(qrisOnly.summary.net_qris, 120000);
+    assert.equal(qrisOnly.summary.net_bsi, 0);
+    assert.equal(qrisOnly.summary.net_cash, 0);
+  } finally {
+    db.close();
+  }
+});
 test('note and category filters narrow the transaction list', () => {
   const { db } = openDatabase(config);
   try {

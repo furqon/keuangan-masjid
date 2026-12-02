@@ -77,6 +77,19 @@
             <span>Selisih</span>
             <strong class="<%= summary.net < 0 ? 'out' : 'in' %>"><%= rp(summary.net) %></strong>
           </div>
+          <div class="summary-divider" aria-hidden="true"></div>
+          <div class="summary-item">
+            <span>Saldo BSI</span>
+            <strong class="<%= summary.net_bsi < 0 ? 'out' : 'in' %>"><%= rp(summary.net_bsi) %></strong>
+          </div>
+          <div class="summary-item">
+            <span>Saldo QRIS</span>
+            <strong class="<%= summary.net_qris < 0 ? 'out' : 'in' %>"><%= rp(summary.net_qris) %></strong>
+          </div>
+          <div class="summary-item">
+            <span>Saldo Kas</span>
+            <strong class="<%= summary.net_cash < 0 ? 'out' : 'in' %>"><%= rp(summary.net_cash) %></strong>
+          </div>
         </div>
       </div>
 

@@ -102,7 +102,10 @@ function listTransactions(db, filters, { limit = PAGE_SIZE, offset = 0 } = {}) {
     SELECT COUNT(*) AS count,
            COALESCE(SUM(CASE WHEN t.amount > 0 THEN t.amount ELSE 0 END), 0) AS income,
            COALESCE(SUM(CASE WHEN t.amount < 0 THEN -t.amount ELSE 0 END), 0) AS expense,
-           COALESCE(SUM(t.amount), 0) AS net
+           COALESCE(SUM(t.amount), 0) AS net,
+           COALESCE(SUM(CASE WHEN t.source = 'bsi' THEN t.amount ELSE 0 END), 0) AS net_bsi,
+           COALESCE(SUM(CASE WHEN t.source = 'qris' THEN t.amount ELSE 0 END), 0) AS net_qris,
+           COALESCE(SUM(CASE WHEN t.source = 'cash' THEN t.amount ELSE 0 END), 0) AS net_cash
     FROM transactions t
     LEFT JOIN categories c ON c.id = t.category_id
     ${where.sql}

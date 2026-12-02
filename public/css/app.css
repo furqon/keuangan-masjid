@@ -2245,8 +2245,10 @@ details[open] > summary .tree-caret {
 }
 
 .summary-cluster {
+  justify-content: space-between;
+  flex: 1;
   display: flex;
-  gap: 12px 26px;
+  gap: 12px 18px;
   flex-wrap: wrap;
 }
 
@@ -2274,6 +2276,12 @@ details[open] > summary .tree-caret {
 .summary-item small {
   font-size: 10.5px;
   color: var(--muted);
+}
+
+.summary-divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--border);
 }
 
 /* ==========================================================================
@@ -3421,6 +3429,10 @@ body.error-page {
 
   .summary-bar {
     padding: 14px;
+  }
+
+  .summary-divider {
+    display: none;
   }
 
   .card-head {
